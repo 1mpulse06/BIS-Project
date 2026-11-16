@@ -24,12 +24,12 @@ class RoleAccessTests(TestCase):
 
     def test_admin_sees_everything(self):
         self.login("admin", "admin123")
-        for url in ["/admin/", "/admin/stats/", "/admin/ums/user/add/", "/admin/ums/logrecord/"]:
+        for url in ["/admin/", "/admin/ums/user/add/", "/admin/ums/logrecord/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_manager_has_limited_access(self):
         self.login("manager", "manager123")
-        for url in ["/admin/", "/admin/stats/", "/admin/ums/course/", "/admin/ums/request/"]:
+        for url in ["/admin/", "/admin/ums/course/", "/admin/ums/request/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
         for url in ["/admin/ums/user/add/", "/admin/ums/logrecord/"]:
             self.assertEqual(self.client.get(url).status_code, 403, url)
@@ -102,6 +102,18 @@ class AdminFeatureTests(TestCase):
         self.assertContains(response, "No teacher")
         self.assertEqual(self.client.get("/admin/ums/course/?places=free").status_code, 200)
         self.assertEqual(self.client.get("/admin/ums/user/?gpa_range=high").status_code, 200)
+
+    def test_dashboard_on_home_page(self):
+        self.client.login(username="admin", password="admin123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Распределение GPA")
+        self.assertContains(response, "Журнал действий")
+
+    def test_manager_dashboard_hides_log(self):
+        self.client.login(username="manager", password="manager123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Заявки на рассмотрении")
+        self.assertNotContains(response, "Весь журнал")
 
     def test_student_page_shows_courses(self):
         self.client.login(username="admin", password="admin123")

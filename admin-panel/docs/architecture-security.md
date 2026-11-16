@@ -13,11 +13,12 @@ admin-panel/
 │   ├── models.py            data model and business rules
 │   ├── admin.py             admin and manager panel
 │   ├── signals.py           role → access rights, login logging
-│   ├── views.py             statistics page
+│   ├── sites.py             admin site with a dashboard on the home page
+│   ├── dashboard.py         numbers and charts for the dashboard
 │   └── management/commands/seed_demo.py   demo data
 └── templates/
-    ├── admin/base_site.html header with the "Statistics" link
-    └── ums/stats.html       statistics page
+    ├── admin/base_site.html header
+    └── admin/index.html     dashboard: cards, charts, pending requests, log
 ```
 
 ### Layers
@@ -27,7 +28,7 @@ admin-panel/
 | Data | `models.py` | Tables: User, Course, Enrollment, Request, News, Message, LogRecord |
 | Business rules | `Enrollment.clean()` | 21-credit limit, free places, max 3 failed courses, grade limits |
 | Access | `signals.py` | Gives rights depending on the user's role |
-| Interface | `admin.py`, `views.py`, `templates/` | Lists, filters, search, actions, statistics |
+| Interface | `admin.py`, `sites.py`, `dashboard.py`, `templates/` | Lists, filters, search, actions, dashboard |
 
 ### Data model
 
@@ -61,7 +62,7 @@ Access is decided by the user's role. When a user is saved, `sync_role_access` i
 - Manager permissions are listed in `MANAGER_PERMISSIONS` and applied to the `Managers` group after every `migrate`.
 - A manager cannot create or delete users and cannot open the action log (HTTP 403).
 - Teachers and students are redirected to the login page.
-- The statistics page is protected with `@staff_member_required`.
+- The dashboard is part of the admin site, so only staff can open it; the log block is shown only with the `view_logrecord` permission.
 
 ### Account control
 

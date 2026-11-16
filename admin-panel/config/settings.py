@@ -31,7 +31,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'ums.apps.UmsAdminConfig',  # стандартная админка Django с дашбордом на главной
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',

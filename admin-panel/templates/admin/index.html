@@ -1,0 +1,125 @@
+{% extends "admin/index.html" %}
+
+{% block coltype %}colM{% endblock %}
+{% block sidebar %}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  .dash { margin-bottom: 30px; }
+  .dash-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .dash-card { display: block; padding: 14px 16px; border-radius: 6px; color: #fff !important; text-decoration: none !important; }
+  .dash-card:hover { opacity: .9; }
+  .dash-card .num { font-size: 28px; font-weight: bold; line-height: 1.2; }
+  .dash-card .label { font-size: 13px; }
+  .c-blue { background: #417690; } .c-teal { background: #2b8a8a; } .c-green { background: #3a8a5a; }
+  .c-purple { background: #6f52a3; } .c-orange { background: #c47f17; } .c-red { background: #ba2121; }
+
+  .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .dash-grid .module { margin: 0; }
+  .dash-grid .module > div { padding: 10px 12px; }
+
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 52px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { background: var(--darkened-bg); border-radius: 3px; height: 14px; }
+  .bar-fill { background: var(--primary); height: 100%; border-radius: 3px; }
+  .bar-fill.full { background: #ba2121; }
+  .bar-row .val { text-align: right; font-weight: bold; }
+
+  .columns { display: flex; align-items: flex-end; gap: 8px; height: 140px; padding-top: 10px; }
+  .column { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 12px; }
+  .column .stick { width: 100%; background: var(--primary); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .column .day { margin-top: 4px; color: var(--body-quiet-color); }
+
+  .dash-summary { font-size: 13px; color: var(--body-quiet-color); margin: 0 0 16px; }
+  .dash-list td { font-size: 13px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash">
+  <div class="dash-cards">
+    {% for label, value, url_name, query, color in cards %}
+    {% with "admin:"|add:url_name as full_url %}
+    <a class="dash-card c-{{ color }}" href="{% url full_url %}{{ query }}">
+      <div class="num">{{ value }}</div><div class="label">{{ label }}</div>
+    </a>
+    {% endwith %}
+    {% endfor %}
+  </div>
+
+  <p class="dash-summary">Средний GPA студентов: <b>{{ avg_gpa|floatformat:2|default:"—" }}</b> · Новостей: <b>{{ news_total }}</b></p>
+
+  <div class="dash-grid">
+    <div class="module">
+      <h2>Студенты по специальностям</h2>
+      <div>
+        {% for label, value, width in majors %}
+        <div class="bar-row"><span class="name">{{ label }}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:{{ width }}%"></div></div>
+          <span class="val">{{ value }}</span></div>
+        {% empty %}Нет данных{% endfor %}
+      </div>
+    </div>
+
+    <div class="module">
+      <h2>Распределение GPA</h2>
+      <div>
+        {% for label, value, width in gpa_chart %}
+        <div class="bar-row"><span class="name">{{ label }}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:{{ width }}%"></div></div>
+          <span class="val">{{ value }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="module">
+      <h2>Заполненность курсов</h2>
+      <div>
+        {% for name, count, capacity, percent in course_fill %}
+        <div class="bar-row"><span class="name" title="{{ name }}">{{ name }}</span>
+          <div class="bar-track"><div class="bar-fill{% if percent >= 100 %} full{% endif %}" style="width:{{ percent }}%"></div></div>
+          <span class="val">{{ count }}/{{ capacity }}</span></div>
+        {% empty %}Курсов нет{% endfor %}
+      </div>
+    </div>
+
+    <div class="module">
+      <h2>Активность за неделю</h2>
+      <div class="columns">
+        {% for day, value, height in activity %}
+        <div class="column" title="{{ value }} действий">
+          <span>{{ value }}</span>
+          <div class="stick" style="height:{{ height }}%"></div>
+          <span class="day">{{ day }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="module">
+      <h2>Заявки на рассмотрении</h2>
+      <table class="dash-list" style="width:100%">
+        {% for req in pending_requests %}
+        <tr><td style="white-space:nowrap">{{ req.created_at|date:"d.m" }}</td>
+            <td><a href="{% url 'admin:ums_request_change' req.pk %}">{{ req.content|truncatechars:34 }}</a></td></tr>
+        {% empty %}<tr><td>Новых заявок нет</td></tr>{% endfor %}
+      </table>
+    </div>
+
+    {% if recent_logs is not None %}
+    <div class="module">
+      <h2>Журнал действий</h2>
+      <table class="dash-list" style="width:100%">
+        {% for l in recent_logs %}
+        <tr><td style="white-space:nowrap">{{ l.timestamp|date:"d.m H:i" }}</td><td>{{ l.action|truncatechars:40 }}</td></tr>
+        {% empty %}<tr><td>Журнал пуст</td></tr>{% endfor %}
+        <tr><td colspan="2"><a href="{% url 'admin:ums_logrecord_changelist' %}">Весь журнал &rarr;</a></td></tr>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{{ block.super }}
+{% endblock %}

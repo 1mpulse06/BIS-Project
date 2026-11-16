@@ -1,4 +1,5 @@
 from django.apps import AppConfig
+from django.contrib.admin import apps as admin_apps
 
 
 class UmsConfig(AppConfig):
@@ -8,3 +9,8 @@ class UmsConfig(AppConfig):
 
     def ready(self):
         from . import signals  # noqa: F401  подключаем обработчики сигналов
+
+
+class UmsAdminConfig(admin_apps.AdminConfig):
+    default = False  # подключается в settings.py вместо django.contrib.admin
+    default_site = "ums.sites.UmsAdminSite"

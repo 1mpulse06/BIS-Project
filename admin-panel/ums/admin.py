@@ -10,10 +10,6 @@ from django.utils.html import format_html
 
 from .models import MAX_CREDITS, Course, Enrollment, LogRecord, Message, News, Request, User
 
-admin.site.site_header = "University Management System"
-admin.site.site_title = "UMS Admin"
-admin.site.index_title = "Панель управления"
-
 
 def log(request, action):
     LogRecord.objects.create(user=request.user, action=action)
