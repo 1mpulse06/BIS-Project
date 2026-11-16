@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
 
-from .models import Course, Enrollment, LogRecord, User
+from .models import Course, Enrollment, LogRecord, Message, Request, User
 
 
 class RoleAccessTests(TestCase):
@@ -49,6 +49,66 @@ class RoleAccessTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.is_staff)
         self.assertTrue(user.groups.filter(name="Managers").exists())
+
+
+class AdminFeatureTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def post_action(self, url, action, ids):
+        return self.client.post(url, {"action": action, "_selected_action": ids})
+
+    def test_account_locked_after_5_failed_logins(self):
+        for _ in range(5):
+            self.client.login(username="student1", password="wrong")
+        self.assertFalse(User.objects.get(username="student1").is_active)
+
+    def test_csv_export(self):
+        self.client.login(username="admin", password="admin123")
+        ids = list(User.objects.values_list("pk", flat=True))
+        response = self.post_action("/admin/ums/user/", "export_csv", ids)
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        content = response.content.decode("utf-8-sig")
+        self.assertIn("admin", content)
+        self.assertNotIn("pbkdf2", content)  # хеши паролей не выгружаются
+
+    def test_reset_password(self):
+        self.client.login(username="admin", password="admin123")
+        student = User.objects.get(username="student1")
+        self.post_action("/admin/ums/user/", "reset_password", [student.pk])
+        student.refresh_from_db()
+        self.assertFalse(student.check_password("stud123"))
+
+    def test_manager_cannot_block_users(self):
+        self.client.login(username="manager", password="manager123")
+        student = User.objects.get(username="student1")
+        self.post_action("/admin/ums/user/", "block_users", [student.pk])
+        student.refresh_from_db()
+        self.assertTrue(student.is_active)
+
+    def test_approving_request_notifies_sender(self):
+        self.client.login(username="manager", password="manager123")
+        req = Request.objects.filter(status=Request.Status.PENDING).first()
+        self.post_action("/admin/ums/request/", "approve", [req.pk])
+        req.refresh_from_db()
+        self.assertEqual(req.status, Request.Status.APPROVED)
+        self.assertTrue(Message.objects.filter(receiver=req.sender, text__contains="одобрена").exists())
+
+    def test_course_filters(self):
+        self.client.login(username="admin", password="admin123")
+        Course.objects.create(name="No teacher")
+        response = self.client.get("/admin/ums/course/?has_teacher=no")
+        self.assertContains(response, "No teacher")
+        self.assertEqual(self.client.get("/admin/ums/course/?places=free").status_code, 200)
+        self.assertEqual(self.client.get("/admin/ums/user/?gpa_range=high").status_code, 200)
+
+    def test_student_page_shows_courses(self):
+        self.client.login(username="admin", password="admin123")
+        student = User.objects.get(username="student2")
+        response = self.client.get(f"/admin/ums/user/{student.pk}/change/")
+        self.assertContains(response, "Курсы студента")
+        self.assertContains(response, "из 21 кредитов")
 
 
 class EnrollmentRulesTests(TestCase):

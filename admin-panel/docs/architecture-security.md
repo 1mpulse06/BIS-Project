@@ -67,6 +67,15 @@ Access is decided by the user's role. When a user is saved, `sync_role_access` i
 
 - Admin can **block / unblock** users (`is_active = False`). A blocked user cannot log in.
 - Admin cannot block their own account.
+- Admin can **reset a password**: a random temporary password is generated with `secrets.token_urlsafe`.
+- Actions that change data (block, unblock, reset password, approve, reject) require the `change`
+  permission, so a manager cannot block users or reset passwords.
+
+### Brute-force protection
+
+After **5 wrong passwords within 15 minutes** the account is blocked automatically
+(`log_failed_login` in `signals.py`). Limits are set by `MAX_FAILED_LOGINS` and `LOCK_WINDOW_MINUTES`.
+Admin unblocks the account from the user list.
 
 ### Audit log
 
@@ -78,6 +87,11 @@ Every important action is written to `LogRecord`:
 - successful login, logout and **failed login attempts** (Django auth signals).
 
 The log is read-only in the panel: nobody can add or edit records by hand.
+
+### Data export
+
+Any table can be exported to CSV (`export_csv` action). Password hashes are never exported,
+and every export is written to the log.
 
 ### Data validation
 

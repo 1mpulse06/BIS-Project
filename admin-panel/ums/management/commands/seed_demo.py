@@ -54,4 +54,5 @@ class Command(BaseCommand):
 
         if not LogRecord.objects.exists():
             LogRecord.objects.create(action="Загружены тестовые данные")
-        self.stdout.write(self.style.SUCCESS("Тестовые данные готовы. Вход: admin / admin123 или manager / manager123"))
+        if options["verbosity"]:
+            self.stdout.write(self.style.SUCCESS("Тестовые данные готовы. Вход: admin / admin123 или manager / manager123"))
