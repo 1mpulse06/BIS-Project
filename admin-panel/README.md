@@ -36,4 +36,12 @@ python manage.py runserver
 
 Тестовые аккаунты: `admin` / `admin123`, `manager` / `manager123`.
 
+## Тесты
+
+```bash
+python manage.py test ums
+```
+
+Проверяют права по ролям и правила записи на курсы.
+
 Архитектура и безопасность: [docs/architecture-security.md](docs/architecture-security.md)
