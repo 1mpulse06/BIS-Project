@@ -1,11 +1,16 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import Group, Permission
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.db.models.signals import post_migrate, post_save
 from django.dispatch import receiver
+from django.utils import timezone
 
 from .models import LogRecord, User
 
 MANAGERS_GROUP = "Managers"
+MAX_FAILED_LOGINS = 5         # после 5 неверных паролей подряд...
+LOCK_WINDOW_MINUTES = 15      # ...за 15 минут аккаунт блокируется
 
 # Что может менеджер: codename-ы стандартных прав Django (add/change/delete/view)
 MANAGER_PERMISSIONS = [
@@ -65,4 +70,16 @@ def log_logout(sender, request, user, **kwargs):
 
 @receiver(user_login_failed)
 def log_failed_login(sender, credentials, **kwargs):
-    LogRecord.objects.create(action=f"Неудачная попытка входа: {credentials.get('username', '?')}")
+    username = credentials.get("username", "?")
+    action = f"Неудачная попытка входа: {username}"
+    LogRecord.objects.create(action=action)
+
+    # Защита от подбора пароля: много ошибок за короткое время — блокировка
+    since = timezone.now() - timedelta(minutes=LOCK_WINDOW_MINUTES)
+    attempts = LogRecord.objects.filter(action=action, timestamp__gte=since).count()
+    if attempts >= MAX_FAILED_LOGINS:
+        locked = User.objects.filter(username=username, is_active=True).update(is_active=False)
+        if locked:
+            LogRecord.objects.create(
+                action=f"Аккаунт {username} заблокирован: {attempts} неверных паролей за {LOCK_WINDOW_MINUTES} мин"
+            )
