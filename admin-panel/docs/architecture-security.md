@@ -1,0 +1,104 @@
+# Architecture & Security
+
+## Architecture
+
+The admin panel is a Django project with one application, `ums`.
+
+```
+admin-panel/
+├── config/                  project settings and URL routing
+│   ├── settings.py
+│   └── urls.py
+├── ums/                     university application
+│   ├── models.py            data model and business rules
+│   ├── admin.py             admin and manager panel
+│   ├── signals.py           role → access rights, login logging
+│   ├── views.py             statistics page
+│   └── management/commands/seed_demo.py   demo data
+└── templates/
+    ├── admin/base_site.html header with the "Statistics" link
+    └── ums/stats.html       statistics page
+```
+
+### Layers
+
+| Layer | Where | What it does |
+|---|---|---|
+| Data | `models.py` | Tables: User, Course, Enrollment, Request, News, Message, LogRecord |
+| Business rules | `Enrollment.clean()` | 21-credit limit, free places, max 3 failed courses, grade limits |
+| Access | `signals.py` | Gives rights depending on the user's role |
+| Interface | `admin.py`, `views.py`, `templates/` | Lists, filters, search, actions, statistics |
+
+### Data model
+
+- **User** — one custom user model (`AUTH_USER_MODEL = 'ums.User'`) with a `role` field:
+  Admin, Manager, Teacher, Student. Student and teacher fields (major, GPA, h-index) live in the same table.
+- **Course** — credits, target major and year, capacity, teachers (many-to-many).
+- **Enrollment** — student ↔ course link with attestation 1, attestation 2 and final exam scores.
+- **Request** — request from a user, status: pending / approved / rejected.
+- **News**, **Message** — communication.
+- **LogRecord** — action log: who, what, when.
+
+## Security
+
+### Authentication
+
+- Login uses Django's built-in authentication.
+- Passwords are never stored in plain text: Django stores a salted **PBKDF2-SHA256** hash.
+- Password validators in `settings.py` reject short, common and numeric-only passwords.
+
+### Role-based access control
+
+Access is decided by the user's role. When a user is saved, `sync_role_access` in `signals.py` sets the rights:
+
+| Role | `is_staff` | `is_superuser` | Group | Access |
+|---|---|---|---|---|
+| Admin | yes | yes | — | everything |
+| Manager | yes | no | `Managers` | courses, enrollments, requests, news, messages, view users |
+| Teacher | no | no | — | no panel access |
+| Student | no | no | — | no panel access |
+
+- Manager permissions are listed in `MANAGER_PERMISSIONS` and applied to the `Managers` group after every `migrate`.
+- A manager cannot create or delete users and cannot open the action log (HTTP 403).
+- Teachers and students are redirected to the login page.
+- The statistics page is protected with `@staff_member_required`.
+
+### Account control
+
+- Admin can **block / unblock** users (`is_active = False`). A blocked user cannot log in.
+- Admin cannot block their own account.
+
+### Audit log
+
+Every important action is written to `LogRecord`:
+
+- create, change and delete of any object through the panel (`LoggedAdmin`);
+- blocking and unblocking users;
+- approving and rejecting requests;
+- successful login, logout and **failed login attempts** (Django auth signals).
+
+The log is read-only in the panel: nobody can add or edit records by hand.
+
+### Data validation
+
+`Enrollment.clean()` checks the rules before saving, so wrong data cannot get into the database:
+
+- only students can be enrolled;
+- total credits ≤ 21;
+- no enrollment after 3 failed courses;
+- course must have free places;
+- attestation ≤ 30, final exam ≤ 40.
+
+### Built-in Django protection
+
+- **CSRF** tokens on every form (`CsrfViewMiddleware`).
+- **Clickjacking** protection (`XFrameOptionsMiddleware`).
+- **SQL injection** protection — all queries go through the ORM.
+- **XSS** protection — templates escape output; colored labels are built with `format_html`.
+
+### Before production
+
+- move `SECRET_KEY` to an environment variable;
+- set `DEBUG = False` and fill `ALLOWED_HOSTS`;
+- use PostgreSQL instead of SQLite;
+- serve over HTTPS.

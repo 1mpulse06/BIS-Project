@@ -35,3 +35,5 @@ python manage.py runserver
 Открыть http://localhost:8000
 
 Тестовые аккаунты: `admin` / `admin123`, `manager` / `manager123`.
+
+Архитектура и безопасность: [docs/architecture-security.md](docs/architecture-security.md)
