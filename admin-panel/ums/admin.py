@@ -8,7 +8,21 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import MAX_CREDITS, Course, Enrollment, LogRecord, Message, News, Request, User
+from .models import (
+    MAX_CREDITS,
+    Attendance,
+    Course,
+    Enrollment,
+    LibraryBook,
+    LibraryLoan,
+    LogRecord,
+    Message,
+    News,
+    Request,
+    Session,
+    Task,
+    User,
+)
 
 
 def log(request, action):
@@ -325,3 +339,46 @@ class LogRecordAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+# ─── Расписание, посещаемость, библиотека, задачи ────────
+
+@admin.register(Session)
+class SessionAdmin(LoggedAdmin):
+    list_display = ("course", "kind", "day_of_week", "start_time", "end_time", "room")
+    list_filter = ("kind", "day_of_week", "course")
+    search_fields = ("course__name", "course__code", "room")
+
+
+@admin.register(Attendance)
+class AttendanceAdmin(LoggedAdmin):
+    list_display = ("student", "session", "date", "status")
+    list_filter = ("status", "date", "session__course")
+    search_fields = ("student__username", "student__last_name")
+    date_hierarchy = "date"
+
+
+@admin.register(LibraryBook)
+class LibraryBookAdmin(LoggedAdmin):
+    list_display = ("title", "author", "isbn", "copies", "available_now")
+    search_fields = ("title", "author", "isbn")
+
+    @admin.display(description="Свободно")
+    def available_now(self, obj):
+        return obj.available
+
+
+@admin.register(LibraryLoan)
+class LibraryLoanAdmin(LoggedAdmin):
+    list_display = ("book", "user", "borrowed_at", "due_at", "returned_at")
+    list_filter = ("returned_at", "due_at")
+    search_fields = ("book__title", "user__username")
+    autocomplete_fields = ("book", "user")
+
+
+@admin.register(Task)
+class TaskAdmin(LoggedAdmin):
+    list_display = ("title", "due_date", "priority", "done")
+    list_filter = ("priority", "done")
+    search_fields = ("title",)
+    list_editable = ("done",)

@@ -41,6 +41,30 @@ python manage.py runserver
 
 Тестовые аккаунты: `admin` / `admin123`, `manager` / `manager123`.
 
+## API для сайта
+
+Angular-клиент работает не с админкой, а с JSON API из `ums/api/` (приложение `rest_framework`).
+Авторизация — токен: `POST /api/auth/login` возвращает `token`, дальше запросы идут с заголовком
+`Authorization: Bearer <token>`. Неудачные попытки входа проходят через тот же сигнал, поэтому
+защита от подбора пароля действует и здесь.
+
+| Путь | Методы | Что делает |
+|---|---|---|
+| `/api/auth/login`, `/api/auth/logout` | POST | вход и выход |
+| `/api/me` | GET | текущий пользователь |
+| `/api/schedule` | GET | курсы и расписание по роли |
+| `/api/registration` | GET, POST | доступные курсы, запись на курс |
+| `/api/grades` | GET, POST | оценки студента или выставление оценок преподавателем |
+| `/api/transcript` | GET | кредиты, GPA, ведомость |
+| `/api/attendance` | GET, POST | посещаемость и её отметка |
+| `/api/library`, `/api/library/borrow`, `/api/library/return` | GET, POST | книги, выдача, возврат |
+| `/api/messages` | GET, POST | входящие, отправленные, контакты |
+| `/api/tasks`, `/api/tasks/done` | GET, POST | список дел на дашборде |
+
+Для API добавлены модели `Session` (расписание), `Attendance`, `LibraryBook`, `LibraryLoan`,
+`Task` и поле `Course.code` — миграция `0002`. Демо-данные создаёт `seed_demo`
+(расписание, книги, задачи, оценки, посещаемость).
+
 ## Тесты
 
 ```bash

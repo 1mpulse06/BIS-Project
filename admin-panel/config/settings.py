@@ -32,6 +32,8 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'ums.apps.UmsAdminConfig',  # стандартная админка Django с дашбордом на главной
+    'rest_framework',           # JSON API для пользовательского сайта
+    'rest_framework.authtoken',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -125,6 +127,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'ums.User'
 LOGIN_URL = 'admin:login'
+
+# API для Angular-клиента: токен в заголовке Authorization: Bearer <token>
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['ums.api.auth.BearerTokenAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+}
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 

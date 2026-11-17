@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 MAX_CREDITS = 21          # лимит кредитов на студента
 MAX_FAILED_COURSES = 3    # после 3 заваленных курсов регистрация закрыта
@@ -54,6 +57,7 @@ class User(AbstractUser):
 
 class Course(models.Model):
     name = models.CharField("Название", max_length=100, unique=True)
+    code = models.CharField("Код", max_length=20, unique=True, null=True, blank=True)
     credits = models.PositiveSmallIntegerField("Кредиты", default=3)
     target_major = models.CharField("Для специальности", max_length=50, default="Any")
     target_year = models.PositiveSmallIntegerField("Для курса (0 = любой)", default=0)
@@ -205,3 +209,117 @@ class LogRecord(models.Model):
 
     def __str__(self):
         return f"[{self.timestamp:%d.%m.%Y %H:%M}] {self.action}"
+
+
+# ─── Расписание, посещаемость, библиотека, задачи ──────────
+
+def default_due_date():
+    """Книгу выдают на две недели."""
+    return timezone.localdate() + timedelta(days=14)
+
+
+class Session(models.Model):
+    """Одна пара в недельном расписании курса."""
+
+    class Kind(models.TextChoices):
+        LECTURE = "LECTURE", "Лекция"
+        PRACTICE = "PRACTICE", "Практика"
+        LAB = "LAB", "Лабораторная"
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="sessions", verbose_name="Курс")
+    kind = models.CharField("Тип", max_length=10, choices=Kind.choices, default=Kind.LECTURE)
+    day_of_week = models.PositiveSmallIntegerField("День недели (1 = понедельник)")
+    start_time = models.TimeField("Начало")
+    end_time = models.TimeField("Конец")
+    room = models.CharField("Аудитория", max_length=30)
+
+    class Meta:
+        verbose_name = "Пара"
+        verbose_name_plural = "Расписание"
+        ordering = ["day_of_week", "start_time"]
+
+    def __str__(self):
+        return f"{self.course.name}: {self.get_kind_display()} {self.start_time:%H:%M}–{self.end_time:%H:%M}"
+
+
+class Attendance(models.Model):
+    """Отметка посещаемости: студент, пара и дата."""
+
+    class Status(models.TextChoices):
+        PRESENT = "PRESENT", "Присутствовал"
+        ABSENT = "ABSENT", "Отсутствовал"
+        LATE = "LATE", "Опоздал"
+
+    student = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="attendance",
+        limit_choices_to={"role": User.Role.STUDENT}, verbose_name="Студент",
+    )
+    session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name="attendance", verbose_name="Пара")
+    date = models.DateField("Дата")
+    status = models.CharField("Статус", max_length=10, choices=Status.choices, default=Status.PRESENT)
+
+    class Meta:
+        verbose_name = "Посещаемость"
+        verbose_name_plural = "Посещаемость"
+        unique_together = ("student", "session", "date")
+        ordering = ["-date"]
+
+    def __str__(self):
+        return f"{self.student} — {self.date:%d.%m.%Y} — {self.get_status_display()}"
+
+
+class LibraryBook(models.Model):
+    title = models.CharField("Название", max_length=200)
+    author = models.CharField("Автор", max_length=200)
+    isbn = models.CharField("ISBN", max_length=20, unique=True)
+    copies = models.PositiveSmallIntegerField("Экземпляров", default=1)
+
+    class Meta:
+        verbose_name = "Книга"
+        verbose_name_plural = "Библиотека"
+        ordering = ["title"]
+
+    @property
+    def available(self):
+        return max(self.copies - self.loans.filter(returned_at__isnull=True).count(), 0)
+
+    def __str__(self):
+        return f"{self.title} ({self.available} из {self.copies})"
+
+
+class LibraryLoan(models.Model):
+    book = models.ForeignKey(LibraryBook, on_delete=models.CASCADE, related_name="loans", verbose_name="Книга")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="loans", verbose_name="Читатель")
+    borrowed_at = models.DateField("Выдана", default=timezone.localdate)
+    due_at = models.DateField("Вернуть до", default=default_due_date)
+    returned_at = models.DateField("Возвращена", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Выдача книги"
+        verbose_name_plural = "Выдачи книг"
+        ordering = ["-borrowed_at"]
+
+    def __str__(self):
+        return f"{self.book.title} → {self.user}"
+
+
+class Task(models.Model):
+    """Задача из списка дел студента (приоритет и срок)."""
+
+    class Priority(models.TextChoices):
+        HIGH = "HIGH", "Высокий"
+        MEDIUM = "MEDIUM", "Средний"
+        LOW = "LOW", "Низкий"
+
+    title = models.CharField("Задача", max_length=200)
+    due_date = models.DateField("Срок")
+    priority = models.CharField("Приоритет", max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
+    done = models.BooleanField("Выполнена", default=False)
+
+    class Meta:
+        verbose_name = "Задача"
+        verbose_name_plural = "Список дел"
+        ordering = ["done", "due_date", "id"]
+
+    def __str__(self):
+        return self.title
