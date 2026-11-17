@@ -1,0 +1,594 @@
+"""Endpoints used by the Angular client.
+
+Authentication: token in `Authorization: Bearer <token>` (see `auth.py`).
+Errors are returned as `{"error": "..."}` with a meaningful HTTP status, which is the
+shape the frontend already understands.
+"""
+
+from datetime import datetime
+
+from django.contrib.auth import authenticate
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.authtoken.models import Token
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from ums.models import (
+    MAX_CREDITS,
+    MAX_FAILED_COURSES,
+    Attendance,
+    Course,
+    Enrollment,
+    LibraryBook,
+    LibraryLoan,
+    Message,
+    Session,
+    Task,
+    User,
+)
+
+from . import payloads as p
+
+
+def error(message, code=status.HTTP_400_BAD_REQUEST):
+    return Response({"error": message}, status=code)
+
+
+def require_role(user, role):
+    """Returns an error response when the role does not match, otherwise None."""
+    if user.role != role:
+        return error("This page is not available for your role", status.HTTP_403_FORBIDDEN)
+    return None
+
+
+def parse_date(value):
+    return datetime.strptime(str(value), "%Y-%m-%d").date()
+
+
+def int_or_none(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+# ─── Authentication ───────────────────────────────────────
+
+class LoginView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        username = str(request.data.get("username", "")).strip()
+        password = str(request.data.get("password", ""))
+        if not username or not password:
+            return error("Username and password are required")
+
+        # authenticate() also runs the failed-login signal, so brute-force lock still works.
+        user = authenticate(request, username=username, password=password)
+        if user is None:
+            return error("Invalid username or password", status.HTTP_401_UNAUTHORIZED)
+
+        token, _ = Token.objects.get_or_create(user=user)
+        return Response({"token": token.key, "user": p.user_json(user)})
+
+
+class LogoutView(APIView):
+    def post(self, request):
+        Token.objects.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(APIView):
+    def get(self, request):
+        return Response(p.user_json(request.user))
+
+
+# ─── Schedule ─────────────────────────────────────────────
+
+class ScheduleView(APIView):
+    def get(self, request):
+        user = request.user
+        return Response({
+            "user": p.user_json(user),
+            "courses": self.courses(user),
+            "sessions": [p.session_json(s) for s in self.sessions(user)],
+        })
+
+    @staticmethod
+    def courses(user):
+        if user.role == User.Role.STUDENT:
+            rows = []
+            for enrollment in user.enrollments.select_related("course").prefetch_related("course__instructors"):
+                row = p.enrollment_json(enrollment)
+                rows.append({
+                    "code": row["code"],
+                    "title": row["title"],
+                    "credits": row["credits"],
+                    "instructor": p.instructors_of(enrollment.course),
+                    "score": row["total"],
+                    "grade": row["letter"],
+                })
+            return sorted(rows, key=lambda row: row["code"])
+
+        if user.role == User.Role.TEACHER:
+            courses = Course.objects.filter(instructors=user)
+        else:
+            courses = Course.objects.all()
+
+        return [
+            {
+                "code": p.course_code(course),
+                "title": course.name,
+                "credits": course.credits,
+                "instructor": p.instructors_of(course),
+                "score": None,
+                "grade": None,
+            }
+            for course in courses.prefetch_related("instructors").distinct()
+        ]
+
+    @staticmethod
+    def sessions(user):
+        sessions = Session.objects.select_related("course").prefetch_related("course__instructors")
+        if user.role == User.Role.STUDENT:
+            sessions = sessions.filter(course__enrollments__student=user)
+        elif user.role == User.Role.TEACHER:
+            sessions = sessions.filter(course__instructors=user)
+        return sessions.distinct()
+
+
+# ─── Registration ─────────────────────────────────────────
+
+class RegistrationView(APIView):
+    def get(self, request):
+        denied = require_role(request.user, User.Role.STUDENT)
+        if denied:
+            return denied
+        return Response(self.payload(request.user))
+
+    def post(self, request):
+        user = request.user
+        denied = require_role(user, User.Role.STUDENT)
+        if denied:
+            return denied
+
+        code = str(request.data.get("code", "")).strip()
+        if not code:
+            return error("Course code is required")
+
+        with transaction.atomic():
+            # select_for_update keeps the free-places check safe when two students
+            # register for the last place at the same time.
+            course = (
+                Course.objects.select_for_update().filter(code=code).first()
+                or Course.objects.select_for_update().filter(name=code).first()
+            )
+            if course is None:
+                return error("Course not found")
+
+            if Enrollment.objects.filter(student=user, course=course).exists():
+                return error("Already registered", status.HTTP_409_CONFLICT)
+
+            if course.target_major != "Any" and course.target_major != user.major:
+                return error(f"Only for {course.target_major}", status.HTTP_409_CONFLICT)
+            if course.target_year and course.target_year != user.year_of_study:
+                return error(f"Only for year {course.target_year}", status.HTTP_409_CONFLICT)
+
+            enrollment = Enrollment(student=user, course=course)
+            try:
+                enrollment.full_clean()  # 21 credits, failed courses, free places
+                enrollment.save()
+            except ValidationError as exc:
+                return error(" ".join(exc.messages), status.HTTP_409_CONFLICT)
+
+        return Response(self.payload(user))
+
+    @staticmethod
+    def payload(user):
+        enrolled_ids = set(user.enrollments.values_list("course_id", flat=True))
+        credits = sum(e.course.credits for e in user.enrollments.select_related("course"))
+        failed = sum(1 for e in user.enrollments.all() if e.is_failed)
+
+        courses = []
+        for course in Course.objects.prefetch_related("instructors"):
+            enrolled = course.pk in enrolled_ids
+            if enrolled:
+                reason = "Already registered"
+            elif credits + course.credits > MAX_CREDITS:
+                reason = f"Credit limit is {MAX_CREDITS}"
+            elif failed > MAX_FAILED_COURSES:
+                reason = "Too many failed courses"
+            elif course.target_major != "Any" and course.target_major != user.major:
+                reason = f"Only for {course.target_major}"
+            elif course.target_year and course.target_year != user.year_of_study:
+                reason = f"Only for year {course.target_year}"
+            elif course.free_places <= 0:
+                reason = "No free places"
+            else:
+                reason = None
+
+            courses.append({
+                "code": p.course_code(course),
+                "title": course.name,
+                "credits": course.credits,
+                "instructor": p.instructors_of(course),
+                "targetMajor": course.target_major,
+                "targetYear": course.target_year,
+                "enrolled": enrolled,
+                "eligible": reason is None,
+                "reason": reason,
+            })
+
+        courses.sort(key=lambda row: row["code"])
+        return {"credits": credits, "limit": MAX_CREDITS, "courses": courses}
+
+
+# ─── Grades and transcript ────────────────────────────────
+
+class GradesView(APIView):
+    def get(self, request):
+        user = request.user
+
+        if user.role == User.Role.STUDENT:
+            rows = [
+                p.enrollment_json(enrollment)
+                for enrollment in user.enrollments.select_related("course").order_by("course__code")
+            ]
+            return Response({"role": "STUDENT", "rows": rows})
+
+        if user.role == User.Role.TEACHER:
+            courses = Course.objects.filter(instructors=user).prefetch_related("instructors").distinct()
+            payload = []
+            for course in courses.order_by("code"):
+                students = []
+                for enrollment in course.enrollments.select_related("student").order_by("student__last_name"):
+                    row = p.enrollment_json(enrollment)
+                    students.append({
+                        "id": str(enrollment.student_id),
+                        "fullName": p.full_name(enrollment.student),
+                        "att1": row["att1"],
+                        "att2": row["att2"],
+                        "finalScore": row["finalScore"],
+                        "total": row["total"],
+                        "letter": row["letter"],
+                    })
+                payload.append({"code": p.course_code(course), "title": course.name, "students": students})
+            return Response({"role": "TEACHER", "courses": payload})
+
+        return error("Grades are not available for your role", status.HTTP_403_FORBIDDEN)
+
+    def post(self, request):
+        user = request.user
+        denied = require_role(user, User.Role.TEACHER)
+        if denied:
+            return denied
+
+        code = str(request.data.get("code", "")).strip()
+        student_id = int_or_none(str(request.data.get("studentId", "")).strip())
+        course = (
+            Course.objects.filter(instructors=user)
+            .filter(Q(code=code) | Q(name=code))
+            .first()
+        )
+        if course is None:
+            return error("You do not teach this course", status.HTTP_403_FORBIDDEN)
+        if student_id is None:
+            return error("Course and student are required")
+
+        enrollment = course.enrollments.filter(student_id=student_id).first()
+        if enrollment is None:
+            return error("Student is not registered to this course")
+
+        att1 = int_or_none(request.data.get("att1"))
+        att2 = int_or_none(request.data.get("att2"))
+        final = int_or_none(request.data.get("finalScore"))
+        if att1 is None or att2 is None or final is None:
+            return error("All three marks are required")
+        if not (0 <= att1 <= 30 and 0 <= att2 <= 30 and 0 <= final <= 40):
+            return error("Attestations are 0-30 and the exam is 0-40")
+
+        enrollment.attestation1, enrollment.attestation2, enrollment.final_exam = att1, att2, final
+        enrollment.save(update_fields=["attestation1", "attestation2", "final_exam"])
+        return Response({"ok": True})
+
+
+class TranscriptView(APIView):
+    def get(self, request):
+        user = request.user
+        denied = require_role(user, User.Role.STUDENT)
+        if denied:
+            return denied
+
+        entries = []
+        earned = 0
+        graded_credits = 0
+        point_sum = 0.0
+
+        for enrollment in user.enrollments.select_related("course").order_by("course__code"):
+            total = p.enrollment_total(enrollment)
+            letter = p.letter_for(total)
+            if letter is None:
+                continue
+            points = p.points_for(letter)
+            passed = total >= p.PASSING_SCORE
+            entries.append({
+                "code": p.course_code(enrollment.course),
+                "title": enrollment.course.name,
+                "credits": enrollment.course.credits,
+                "letter": letter,
+                "points": points,
+                "passed": passed,
+            })
+            graded_credits += enrollment.course.credits
+            point_sum += points * enrollment.course.credits
+            if passed:
+                earned += enrollment.course.credits
+
+        gpa = round(point_sum / graded_credits, 2) if graded_credits else 0
+        return Response({"credits": earned, "gpa": gpa, "entries": entries})
+
+
+# ─── Attendance ───────────────────────────────────────────
+
+class AttendanceView(APIView):
+    def get(self, request):
+        user = request.user
+
+        if user.role == User.Role.STUDENT:
+            summary = []
+            for enrollment in user.enrollments.select_related("course").order_by("course__code"):
+                records = Attendance.objects.filter(student=user, session__course=enrollment.course)
+                total = records.count()
+                present = records.filter(
+                    status__in=[Attendance.Status.PRESENT, Attendance.Status.LATE]
+                ).count()
+                summary.append({
+                    "code": p.course_code(enrollment.course),
+                    "title": enrollment.course.name,
+                    "present": present,
+                    "total": total,
+                })
+            return Response({"role": "STUDENT", "summary": summary, "records": self.records(user)})
+
+        if user.role == User.Role.TEACHER:
+            sessions = []
+            teaching = Session.objects.filter(course__instructors=user).select_related("course")
+            for session in teaching.distinct().order_by("day_of_week", "start_time"):
+                students = [
+                    {
+                        "id": str(enrollment.student_id),
+                        "username": enrollment.student.username,
+                        "fullName": p.full_name(enrollment.student),
+                    }
+                    for enrollment in session.course.enrollments.select_related("student")
+                    .order_by("student__last_name")
+                ]
+                sessions.append({
+                    "id": session.pk,
+                    "code": p.course_code(session.course),
+                    "title": session.course.name,
+                    "day": session.day_of_week,
+                    "start": session.start_time.strftime("%H:%M"),
+                    "end": session.end_time.strftime("%H:%M"),
+                    "students": students,
+                })
+            return Response({"role": "TEACHER", "sessions": sessions, "records": self.records(user)})
+
+        return error("Attendance is not available for your role", status.HTTP_403_FORBIDDEN)
+
+    @staticmethod
+    def records(user):
+        query = Attendance.objects.select_related("student", "session__course")
+        if user.role == User.Role.STUDENT:
+            query = query.filter(student=user)
+        else:
+            query = query.filter(session__course__instructors=user)
+
+        return [
+            {
+                "code": p.course_code(record.session.course),
+                "student": p.full_name(record.student),
+                "date": record.date.isoformat(),
+                "status": record.status,
+            }
+            for record in query.distinct().order_by("-date")[:20]
+        ]
+
+    def post(self, request):
+        user = request.user
+        denied = require_role(user, User.Role.TEACHER)
+        if denied:
+            return denied
+
+        session_id = int_or_none(request.data.get("sessionId"))
+        student_id = int_or_none(str(request.data.get("studentId", "")).strip())
+        if session_id is None or student_id is None:
+            return error("Session and student are required")
+
+        session = Session.objects.filter(pk=session_id, course__instructors=user).select_related("course").first()
+        if session is None:
+            return error("This session is not yours", status.HTTP_403_FORBIDDEN)
+        if not session.course.enrollments.filter(student_id=student_id).exists():
+            return error("Student is not registered to this course")
+
+        try:
+            day = parse_date(request.data.get("date", ""))
+        except ValueError:
+            return error("Date must look like 2026-11-11")
+
+        new_status = str(request.data.get("status", "")).strip().upper()
+        if new_status not in Attendance.Status.values:
+            return error("Status must be PRESENT, ABSENT or LATE")
+
+        Attendance.objects.update_or_create(
+            student_id=student_id, session=session, date=day, defaults={"status": new_status},
+        )
+        return Response({"ok": True})
+
+
+# ─── Library ──────────────────────────────────────────────
+
+class LibraryView(APIView):
+    def get(self, request):
+        return Response(self.payload(request.user))
+
+    @staticmethod
+    def payload(user):
+        books = [
+            {
+                "id": book.pk,
+                "title": book.title,
+                "author": book.author,
+                "isbn": book.isbn,
+                "copies": book.copies,
+                "available": book.available,
+            }
+            for book in LibraryBook.objects.all()
+        ]
+        loans = [
+            {
+                "id": loan.pk,
+                "title": loan.book.title,
+                "borrowedAt": loan.borrowed_at.isoformat(),
+                "dueAt": loan.due_at.isoformat(),
+                "returnedAt": loan.returned_at.isoformat() if loan.returned_at else None,
+            }
+            for loan in user.loans.select_related("book").order_by("returned_at", "-borrowed_at")
+        ]
+        return {"books": books, "loans": loans}
+
+
+class BorrowView(APIView):
+    def post(self, request):
+        book_id = int_or_none(request.data.get("bookId"))
+        if book_id is None:
+            return error("Book is required")
+
+        with transaction.atomic():
+            book = LibraryBook.objects.select_for_update().filter(pk=book_id).first()
+            if book is None:
+                return error("Book not found", status.HTTP_404_NOT_FOUND)
+            if book.loans.filter(user=request.user, returned_at__isnull=True).exists():
+                return error("You already have this book", status.HTTP_409_CONFLICT)
+            if book.available <= 0:
+                return error("No copies available", status.HTTP_409_CONFLICT)
+            LibraryLoan.objects.create(book=book, user=request.user)
+
+        return Response(LibraryView.payload(request.user))
+
+
+class ReturnBookView(APIView):
+    def post(self, request):
+        loan_id = int_or_none(request.data.get("loanId"))
+        if loan_id is None:
+            return error("Loan is required")
+
+        updated = request.user.loans.filter(pk=loan_id, returned_at__isnull=True).update(
+            returned_at=timezone.localdate()
+        )
+        if not updated:
+            return error("Loan not found", status.HTTP_404_NOT_FOUND)
+        return Response(LibraryView.payload(request.user))
+
+
+# ─── Messages ─────────────────────────────────────────────
+
+class MessagesView(APIView):
+    def get(self, request):
+        return Response(self.payload(request.user))
+
+    @staticmethod
+    def payload(user):
+        def row(message):
+            return {
+                "sender": message.sender.username,
+                "recipient": message.receiver.username,
+                "body": message.text,
+                "sentAt": message.sent_at.strftime("%Y-%m-%d %H:%M"),
+            }
+
+        inbox = [
+            row(message)
+            for message in user.received_messages.select_related("sender", "receiver").order_by("-sent_at")
+        ]
+        sent = [
+            row(message)
+            for message in user.sent_messages.select_related("sender", "receiver").order_by("-sent_at")
+        ]
+        contacts = [
+            {"id": str(other.pk), "username": other.username, "fullName": p.full_name(other)}
+            for other in User.objects.exclude(pk=user.pk).order_by("last_name", "first_name")
+        ]
+        return {"inbox": inbox, "sent": sent, "contacts": contacts}
+
+    def post(self, request):
+        recipient_name = str(request.data.get("recipient", "")).strip()
+        body = str(request.data.get("body", "")).strip()
+        if not body:
+            return error("Message is empty")
+        if len(body) > 2000:
+            return error("Message is too long")
+
+        recipient = User.objects.filter(username=recipient_name).first()
+        if recipient is None:
+            return error("Unknown recipient")
+        if recipient.pk == request.user.pk:
+            return error("You cannot message yourself")
+
+        Message.objects.create(sender=request.user, receiver=recipient, text=body)
+        return Response(self.payload(request.user))
+
+
+# ─── To-do list ───────────────────────────────────────────
+
+class TasksView(APIView):
+    def get(self, request):
+        return Response({"tasks": self.rows()})
+
+    @staticmethod
+    def rows():
+        return [
+            {
+                "id": task.pk,
+                "title": task.title,
+                "dueDate": task.due_date.isoformat(),
+                "priority": task.priority,
+                "done": task.done,
+            }
+            for task in Task.objects.all()
+        ]
+
+    def post(self, request):
+        title = str(request.data.get("title", "")).strip()
+        priority = str(request.data.get("priority", "")).strip().upper()
+        if not title:
+            return error("Task text is required")
+        if len(title) > 200:
+            return error("Task text is too long")
+
+        try:
+            due_date = parse_date(request.data.get("dueDate", ""))
+        except ValueError:
+            return error("Deadline must look like 2026-12-01")
+        if priority not in Task.Priority.values:
+            return error("Priority must be HIGH, MEDIUM or LOW")
+
+        Task.objects.create(title=title, due_date=due_date, priority=priority)
+        return Response({"tasks": self.rows()}, status=status.HTTP_201_CREATED)
+
+
+class TaskDoneView(APIView):
+    def post(self, request):
+        task_id = int_or_none(request.data.get("id"))
+        done = request.data.get("done")
+        if task_id is None or not isinstance(done, bool):
+            return error("Task and state are required")
+
+        if not Task.objects.filter(pk=task_id).update(done=done):
+            return error("Task not found", status.HTTP_404_NOT_FOUND)
+        return Response({"tasks": TasksView.rows()})

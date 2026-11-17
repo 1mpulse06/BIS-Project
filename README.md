@@ -42,6 +42,40 @@ Open http://localhost:8000 — test accounts: `admin` / `admin123`, `manager` / 
 Details: [admin-panel/README.md](admin-panel/README.md),
 [architecture & security](admin-panel/docs/architecture-security.md).
 
+## Frontend (Angular)
+
+```bash
+cd frontend
+npm install
+npm start          # http://localhost:4200, /api is proxied to http://localhost:8000
+```
+
+The Django server has to run first (`python manage.py runserver` in `admin-panel`).
+Sign in with a demo account: `student1` / `stud123`, `teacher1` / `teach123`,
+`manager` / `manager123` or `admin` / `admin123`.
+
+## API
+
+The Angular app talks to a token-authenticated JSON API implemented in `admin-panel/ums/api/`.
+Send the token as `Authorization: Bearer <token>` (it comes from `POST /api/auth/login`).
+
+| Path | Methods |
+|---|---|
+| `/api/auth/login`, `/api/auth/logout` | POST |
+| `/api/me` | GET |
+| `/api/schedule` | GET |
+| `/api/registration` | GET (options), POST (enrol) |
+| `/api/grades` | GET, POST (teacher saves marks) |
+| `/api/transcript` | GET |
+| `/api/attendance` | GET, POST (teacher marks a session) |
+| `/api/library`, `/api/library/borrow`, `/api/library/return` | GET, POST |
+| `/api/messages` | GET, POST |
+| `/api/tasks`, `/api/tasks/done` | GET, POST |
+
+The rules are the panel's own: 21-credit limit, three failed courses, free places,
+attestations 0–30 and exam 0–40. Registration runs in a transaction with `select_for_update()`,
+so two students cannot take the last place at the same time.
+
 ## How to contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md): one branch per task, pull request into `main`.

@@ -1,0 +1,112 @@
+:root {
+  color: #000;
+  background: #fff;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+a {
+  color: #0000ee;
+}
+
+main {
+  padding: 1rem;
+}
+
+/* Topbar */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #999;
+}
+
+.topbar .brand {
+  font-weight: bold;
+  margin-right: auto;
+}
+
+/* Login */
+.login {
+  max-width: 320px;
+  margin: 3rem auto;
+}
+
+.login label {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.login input,
+.login button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem;
+}
+
+.login button {
+  margin-top: 1rem;
+}
+
+.error {
+  color: #b00020;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  margin: 0.5rem 0 1.5rem;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  border: 1px solid #999;
+  padding: 0.25rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+  font-size: 0.85rem;
+}
+
+th {
+  background: #eee;
+}
+
+td small {
+  display: block;
+  color: #555;
+}
+
+/* To-do list */
+.add-task {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.is-done td:first-child {
+  color: #777;
+  text-decoration: line-through;
+}
+
+/* To-do priority colours */
+[data-priority='HIGH'] {
+  background: #f8d7da;
+  color: #8a1f1f;
+}
+
+[data-priority='MEDIUM'] {
+  background: #fff3cd;
+  color: #7a5b00;
+}
+
+[data-priority='LOW'] {
+  background: #d4edda;
+  color: #1d6b34;
+}
