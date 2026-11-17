@@ -11,7 +11,7 @@ grades, requests, news and an admin / manager panel.
 | Shadeyev Amir | Backend: limit for courses |
 | Maratov Alikhan | GitHub, project management, admin panel |
 | Bakytnur Akbota | Database: SQL transaction for checking places before registration |
-| Amangeldi Alimzhan | — |
+| Amangeldi Alimzhan | Testing,Analytics and integrations |
 
 ## Structure
 
