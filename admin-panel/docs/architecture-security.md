@@ -15,10 +15,12 @@ admin-panel/
 │   ├── signals.py           role → access rights, login logging
 │   ├── sites.py             admin site with a dashboard on the home page
 │   ├── dashboard.py         numbers and charts for the dashboard
+│   ├── analytics.py         analytics backend: JSON API with filters
 │   └── management/commands/seed_demo.py   demo data
 └── templates/
     ├── admin/base_site.html header
-    └── admin/index.html     dashboard: cards, charts, pending requests, log
+    ├── admin/index.html     dashboard: cards, charts, pending requests, log
+    └── admin/analytics.html analytics frontend: filters, charts, tables (JavaScript)
 ```
 
 ### Layers
@@ -29,6 +31,19 @@ admin-panel/
 | Business rules | `Enrollment.clean()` | 21-credit limit, free places, max 3 failed courses, grade limits |
 | Access | `signals.py` | Gives rights depending on the user's role |
 | Interface | `admin.py`, `sites.py`, `dashboard.py`, `templates/` | Lists, filters, search, actions, dashboard |
+| API | `analytics.py` | JSON data for the analytics page |
+
+### Analytics (backend + frontend)
+
+1. The browser opens `/admin/analytics/` — an HTML page with a filter form.
+2. JavaScript loads filter options from `/admin/analytics/options/`.
+3. On every filter change it calls `/admin/analytics/data/?school=…&major=…&year=…&course=…&gpa=…&debt=…`.
+4. The backend filters students with the ORM, counts the numbers and returns JSON.
+   The debt filter (`filter_by_debt`) counts failed courses per student (total < 50 after the final)
+   and splits students into: no debts, 1–2 failed, 3+ failed (registration closed by the business rule).
+   The same function is used by the user list filter and by the API.
+5. The page redraws cards, charts and tables without reloading. An older request is cancelled
+   (`AbortController`), so a slow answer cannot overwrite a newer filter.
 
 ### Data model
 
@@ -55,7 +70,7 @@ Access is decided by the user's role. When a user is saved, `sync_role_access` i
 | Role | `is_staff` | `is_superuser` | Group | Access |
 |---|---|---|---|---|
 | Admin | yes | yes | — | everything |
-| Manager | yes | no | `Managers` | courses, enrollments, requests, news, messages, view users |
+| Manager | yes | no | `Managers` | courses, enrollments, requests, news, messages, view users and attendance |
 | Teacher | no | no | — | no panel access |
 | Student | no | no | — | no panel access |
 
@@ -63,6 +78,8 @@ Access is decided by the user's role. When a user is saved, `sync_role_access` i
 - A manager cannot create or delete users and cannot open the action log (HTTP 403).
 - Teachers and students are redirected to the login page.
 - The dashboard is part of the admin site, so only staff can open it; the log block is shown only with the `view_logrecord` permission.
+- The "Needs attention" block shows each warning only if the user has the `view` permission for that table,
+  and the attendance block only with `view_attendance`, so the dashboard never leaks data the user cannot open.
 
 ### Account control
 
@@ -88,6 +105,14 @@ Every important action is written to `LogRecord`:
 - successful login, logout and **failed login attempts** (Django auth signals).
 
 The log is read-only in the panel: nobody can add or edit records by hand.
+
+### Analytics API
+
+- Both API URLs are wrapped in `admin_view`: only logged-in staff can call them, others are redirected to login.
+- An extra check requires the `view_user` permission (admin and manager).
+- Filter values are validated in `parse_filters`: unknown schools, non-numeric years and unknown GPA ranges
+  are ignored, never passed to the database as they are.
+- The page builds all elements with `textContent`, so names from the database cannot inject HTML or scripts.
 
 ### Data export
 

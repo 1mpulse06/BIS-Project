@@ -115,12 +115,115 @@ class AdminFeatureTests(TestCase):
         self.assertContains(response, "Заявки на рассмотрении")
         self.assertNotContains(response, "Весь журнал")
 
+    def test_dashboard_alerts_and_links(self):
+        self.client.login(username="admin", password="admin123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Требует внимания")
+        alerts = response.context["alerts"]
+        self.assertTrue(any("3+ долга" in text for text, _, _ in alerts))
+        for text, count, url in alerts:  # каждая ссылка открывает рабочую страницу
+            self.assertGreater(count, 0)
+            if not url.startswith("#"):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_dashboard_attendance(self):
+        from .dashboard import LOW_ATTENDANCE
+        self.client.login(username="admin", password="admin123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Посещаемость ниже")
+        attendance = response.context["attendance"]
+        self.assertIsNotNone(attendance["total"])
+        self.assertTrue(all(s["percent"] < LOW_ATTENDANCE for s in attendance["low"]))
+
+    def test_manager_sees_attendance_but_not_library_alert(self):
+        self.client.login(username="manager", password="manager123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Посещаемость")
+        self.assertNotIn("Просроченные книги в библиотеке", [t for t, _, _ in response.context["alerts"]])
+
     def test_student_page_shows_courses(self):
         self.client.login(username="admin", password="admin123")
         student = User.objects.get(username="student2")
         response = self.client.get(f"/admin/ums/user/{student.pk}/change/")
         self.assertContains(response, "Курсы студента")
         self.assertContains(response, "из 21 кредитов")
+
+
+class AnalyticsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def data(self, query=""):
+        return self.client.get(f"/admin/analytics/data/{query}").json()
+
+    def test_page_and_api_for_admin(self):
+        self.client.login(username="admin", password="admin123")
+        self.assertContains(self.client.get("/admin/analytics/"), "Лучшие студенты")
+        self.assertIn("FIT", [s["value"] for s in self.client.get("/admin/analytics/options/").json()["schools"]])
+        total = self.data()["summary"]["students"]
+        self.assertEqual(total, User.objects.filter(role=User.Role.STUDENT).count())
+
+    def test_filters_narrow_results(self):
+        self.client.login(username="admin", password="admin123")
+        everyone = self.data()["summary"]["students"]
+        high = self.data("?gpa=high")
+        self.assertLess(high["summary"]["students"], everyone)
+        self.assertTrue(all(s["gpa"] >= 3.0 for s in high["top_students"]))
+        year2 = self.data("?year=2")["summary"]["students"]
+        self.assertEqual(year2, User.objects.filter(role=User.Role.STUDENT, year_of_study=2).count())
+
+    def test_course_filter_counts_only_that_course(self):
+        self.client.login(username="admin", password="admin123")
+        course = Course.objects.get(name="Information Security")
+        d = self.data(f"?course={course.pk}")
+        self.assertEqual(d["summary"]["enrollments"], course.enrollments.count())
+        self.assertEqual([c["name"] for c in d["courses"]], ["Information Security"])
+
+    def test_bad_filter_values_are_ignored(self):
+        self.client.login(username="admin", password="admin123")
+        d = self.data("?school=HACK&year=abc&gpa=<script>")
+        self.assertEqual(d["filters"], {})
+
+    def test_manager_allowed_student_not(self):
+        self.client.login(username="manager", password="manager123")
+        self.assertEqual(self.client.get("/admin/analytics/data/").status_code, 200)
+        self.client.logout()
+        self.client.login(username="student1", password="stud123")
+        self.assertEqual(self.client.get("/admin/analytics/data/").status_code, 302)
+
+    def test_analytics_section_in_menu(self):
+        self.client.login(username="admin", password="admin123")
+        response = self.client.get("/admin/")
+        section = next(app for app in response.context["app_list"] if app["name"] == "Аналитика")
+        for model in section["models"]:  # каждая ссылка раздела открывается
+            self.assertEqual(self.client.get(model["admin_url"]).status_code, 200, model["admin_url"])
+        self.assertContains(self.client.get("/admin/ums/"), "Курсы")  # страница одного приложения не ломается
+
+    def test_debt_filter(self):
+        self.client.login(username="admin", password="admin123")
+        debtor = User.objects.get(username="student42")  # в демо-данных у него 3 заваленных курса
+        self.assertEqual(debtor.failed_courses, 3)
+
+        blocked = self.data("?debt=blocked")
+        self.assertEqual(blocked["summary"]["students"], 1)
+        self.assertEqual([s["id"] for s in blocked["top_students"]], [debtor.pk])
+
+        groups = {g["label"]: g["value"] for g in self.data()["debt"]}
+        self.assertEqual(sum(groups.values()), User.objects.filter(role=User.Role.STUDENT).count())
+        no_debt = self.data("?debt=none")["summary"]
+        self.assertEqual(no_debt["failed"], 0)  # у студентов без долгов нет заваленных курсов
+
+        response = self.client.get("/admin/ums/user/?debt=blocked")
+        self.assertContains(response, "student42")
+        self.assertNotContains(response, "student1<")
+
+    def test_enrollment_result_filter(self):
+        self.client.login(username="admin", password="admin123")
+        for value in ("passed", "failed", "progress"):
+            self.assertEqual(self.client.get(f"/admin/ums/enrollment/?result={value}").status_code, 200)
+        for value in ("none", "partial", "full"):
+            self.assertEqual(self.client.get(f"/admin/ums/user/?load={value}").status_code, 200)
 
 
 class EnrollmentRulesTests(TestCase):

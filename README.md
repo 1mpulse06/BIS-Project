@@ -20,7 +20,8 @@ BIS-Project/
 ├── admin-panel/   Django admin & manager panel
 ├── frontend/      user interface
 ├── backend/       API and business logic
-└── database/      SQL schema, transactions
+├── database/      SQL schema, transactions
+└── testing/       testing
 ```
 
 Each folder has its own README with what goes there and how to run it.

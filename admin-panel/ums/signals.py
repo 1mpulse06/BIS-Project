@@ -20,6 +20,7 @@ MANAGER_PERMISSIONS = [
     "change_request", "view_request",
     "add_news", "change_news", "delete_news", "view_news",
     "add_message", "view_message",
+    "view_attendance",
 ]
 
 

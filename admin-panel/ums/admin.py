@@ -3,13 +3,16 @@ import secrets
 
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.db.models import Count, F
+from django.db.models import Count, F, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html
 
+from .analytics import DEBT_CHOICES, filter_by_debt, with_total
 from .models import (
     MAX_CREDITS,
+    PASSING_SCORE,
     Attendance,
     Course,
     Enrollment,
@@ -100,6 +103,56 @@ class FreePlacesFilter(admin.SimpleListFilter):
         return queryset
 
 
+class EnrollmentStatusFilter(admin.SimpleListFilter):
+    title = "результат"
+    parameter_name = "result"
+
+    def lookups(self, request, model_admin):
+        return [("passed", "сдал"), ("failed", "не сдал"), ("progress", "идёт обучение")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "progress":
+            return queryset.filter(final_exam__isnull=True)
+        if self.value() in ("passed", "failed"):
+            graded = with_total(queryset.filter(final_exam__isnull=False))
+            if self.value() == "passed":
+                return graded.filter(score__gte=PASSING_SCORE)
+            return graded.filter(score__lt=PASSING_SCORE)
+        return queryset
+
+
+class CreditsLoadFilter(admin.SimpleListFilter):
+    title = "загрузка (кредиты)"
+    parameter_name = "load"
+
+    def lookups(self, request, model_admin):
+        return [("none", "не записан"), ("partial", "до 15"), ("full", "15–21")]
+
+    def queryset(self, request, queryset):
+        if not self.value():
+            return queryset
+        queryset = queryset.annotate(load=Coalesce(Sum("enrollments__course__credits"), Value(0)))
+        if self.value() == "none":
+            return queryset.filter(load=0)
+        if self.value() == "partial":
+            return queryset.filter(load__gt=0, load__lt=15)
+        return queryset.filter(load__gte=15)
+
+
+class DebtFilter(admin.SimpleListFilter):
+    """Студенты по числу заваленных курсов; 3+ — регистрация на новые курсы закрыта."""
+    title = "задолженности"
+    parameter_name = "debt"
+
+    def lookups(self, request, model_admin):
+        return DEBT_CHOICES
+
+    def queryset(self, request, queryset):
+        if self.value() in dict(DEBT_CHOICES):
+            return filter_by_debt(queryset.filter(role=User.Role.STUDENT), self.value())
+        return queryset
+
+
 class LoggedAdmin(admin.ModelAdmin):
     """Каждое создание, изменение и удаление через панель пишется в журнал."""
 
@@ -135,7 +188,7 @@ class StudentEnrollmentInline(admin.TabularInline):
 @admin.register(User)
 class UserAdmin(LoggedAdmin, BaseUserAdmin):
     list_display = ("username", "full_name", "role_badge", "school", "major", "gpa", "is_active")
-    list_filter = ("role", "school", "is_active", "year_of_study", GpaFilter)
+    list_filter = ("role", "school", "major", "year_of_study", GpaFilter, DebtFilter, CreditsLoadFilter, "is_active")
     search_fields = ("username", "first_name", "last_name", "email", "major")
     ordering = ("role", "last_name")
     actions = ["block_users", "unblock_users", "reset_password"]
@@ -242,7 +295,7 @@ class CourseAdmin(LoggedAdmin):
 @admin.register(Enrollment)
 class EnrollmentAdmin(LoggedAdmin):
     list_display = ("student", "course", "attestation1", "attestation2", "final_exam", "total_score", "status")
-    list_filter = ("course",)
+    list_filter = (EnrollmentStatusFilter, "course", "student__school", "student__year_of_study")
     search_fields = ("student__username", "student__last_name", "course__name")
     autocomplete_fields = ("student", "course")
 
@@ -263,8 +316,9 @@ class EnrollmentAdmin(LoggedAdmin):
 @admin.register(Request)
 class RequestAdmin(LoggedAdmin):
     list_display = ("sender", "short_content", "status_badge", "created_at", "reviewed_by")
-    list_filter = ("status", "created_at")
+    list_filter = ("status", "created_at", "sender__role")
     search_fields = ("content", "sender__username", "sender__last_name")
+    date_hierarchy = "created_at"
     readonly_fields = ("created_at", "reviewed_by")
     actions = ["approve", "reject"]
 

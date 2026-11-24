@@ -1,0 +1,247 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Начало</a> &rsaquo; Аналитика</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  .an-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 12px 14px;
+                background: var(--darkened-bg); border-radius: 6px; margin-bottom: 18px; }
+  .an-filters label { display: flex; flex-direction: column; font-size: 12px; font-weight: bold; gap: 4px; }
+  .an-filters select { min-width: 150px; }
+  .an-active { font-size: 13px; color: var(--body-quiet-color); margin: -8px 0 16px; }
+
+  .an-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .an-card { padding: 14px 16px; border-radius: 6px; color: #fff; }
+  .an-card .num { font-size: 28px; font-weight: bold; line-height: 1.2; }
+  .an-card .label { font-size: 13px; }
+  .c-blue { background: #417690; } .c-teal { background: #2b8a8a; } .c-green { background: #3a8a5a; }
+  .c-purple { background: #6f52a3; } .c-orange { background: #c47f17; } .c-red { background: #ba2121; }
+  .c-gray { background: #6c757d; } .c-dark { background: #34495e; }
+
+  .an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .an-grid .module { margin: 0; }
+  .an-grid .module > div { padding: 10px 12px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 52px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { background: var(--darkened-bg); border-radius: 3px; height: 14px; }
+  .bar-fill { background: var(--primary); height: 100%; border-radius: 3px; transition: width .3s; }
+  .bar-row .val { text-align: right; font-weight: bold; }
+  .an-split { display: flex; height: 22px; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .an-split div { transition: width .3s; }
+  .an-legend span { display: inline-block; margin-right: 12px; font-size: 13px; }
+  .an-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+  .an-table { width: 100%; }
+  .an-table td, .an-table th { font-size: 13px; }
+  .an-empty { color: var(--body-quiet-color); }
+  #an-loading { font-size: 13px; color: var(--body-quiet-color); margin-left: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form id="an-filters" class="an-filters">
+  <label>Школа <select name="school"><option value="">Все</option></select></label>
+  <label>Специальность <select name="major"><option value="">Все</option></select></label>
+  <label>Курс обучения <select name="year"><option value="">Все</option></select></label>
+  <label>Предмет <select name="course"><option value="">Все</option></select></label>
+  <label>GPA <select name="gpa"><option value="">Любой</option></select></label>
+  <label>Задолженности <select name="debt"><option value="">Все</option></select></label>
+  <button type="button" id="an-reset" class="button">Сбросить</button>
+  <a id="an-list-link" class="button" href="#">Открыть список студентов</a>
+  <span id="an-loading"></span>
+</form>
+<p class="an-active" id="an-active"></p>
+
+<div class="an-cards" id="an-cards"></div>
+
+<div class="an-grid">
+  <div class="module"><h2>Итоги по оценкам</h2><div id="an-results"></div></div>
+  <div class="module"><h2>Распределение GPA</h2><div id="an-gpa"></div></div>
+  <div class="module"><h2>Задолженности</h2><div id="an-debt"></div></div>
+  <div class="module"><h2>По специальностям</h2><div id="an-majors"></div></div>
+  <div class="module"><h2>По школам</h2><div id="an-schools"></div></div>
+  <div class="module"><h2>По курсам обучения</h2><div id="an-years"></div></div>
+</div>
+
+<div class="an-grid">
+  <div class="module"><h2>Предметы</h2>
+    <table class="an-table"><thead><tr><th>Предмет</th><th>Студентов</th><th>Средний балл</th><th>Не сдали</th></tr></thead>
+      <tbody id="an-courses"></tbody></table>
+  </div>
+  <div class="module"><h2>Лучшие студенты (топ-10 по GPA)</h2>
+    <table class="an-table"><thead><tr><th>Студент</th><th>Специальность</th><th>Курс</th><th>GPA</th><th>Кредиты</th></tr></thead>
+      <tbody id="an-top"></tbody></table>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DATA_URL = "{% url 'admin:analytics_data' %}";
+  const OPTIONS_URL = "{% url 'admin:analytics_options' %}";
+  const USERS_URL = "{% url 'admin:ums_user_changelist' %}";
+  const USER_URL = "{% url 'admin:ums_user_change' 0 %}";
+  const form = document.getElementById("an-filters");
+  const $ = (id) => document.getElementById(id);
+
+  // Все элементы создаются через textContent — данные из базы не могут вставить HTML (защита от XSS)
+  function el(tag, text, attrs) {
+    const node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = text;
+    Object.assign(node, attrs || {});
+    return node;
+  }
+
+  function fill(select, items) {
+    for (const item of items) {
+      const value = typeof item === "object" ? item.value : item;
+      const label = typeof item === "object" ? item.label : item;
+      select.append(el("option", label, { value: String(value) }));
+    }
+  }
+
+  function bars(container, rows) {
+    container.replaceChildren();
+    if (!rows.length) { container.append(el("span", "Нет данных", { className: "an-empty" })); return; }
+    const top = Math.max(...rows.map((r) => r.value)) || 1;
+    for (const r of rows) {
+      const row = el("div", null, { className: "bar-row" });
+      const track = el("div", null, { className: "bar-track" });
+      const bar = el("div", null, { className: "bar-fill" });
+      bar.style.width = Math.round(r.value * 100 / top) + "%";
+      track.append(bar);
+      row.append(el("span", r.label, { className: "name", title: r.label }), track, el("span", r.value, { className: "val" }));
+      container.append(row);
+    }
+  }
+
+  function cards(s) {
+    const items = [
+      ["Студентов", s.students, "blue"], ["Средний GPA", s.avg_gpa ?? "—", "teal"],
+      ["Записей на предметы", s.enrollments, "purple"], ["Средний балл", s.avg_score ?? "—", "dark"],
+      ["Сдали", s.passed, "green"], ["Не сдали", s.failed, "red"],
+      ["Идёт обучение", s.in_progress, "gray"], ["В зоне риска (GPA < 2)", s.at_risk, "orange"],
+      ["Должников", s.debtors, "orange"], ["Запись закрыта (3+ долга)", s.blocked, "red"],
+    ];
+    $("an-cards").replaceChildren(...items.map(([label, value, color]) => {
+      const card = el("div", null, { className: "an-card c-" + color });
+      card.append(el("div", value, { className: "num" }), el("div", label, { className: "label" }));
+      return card;
+    }));
+  }
+
+  function results(s) {
+    const box = $("an-results");
+    box.replaceChildren();
+    const parts = [["Сдали", s.passed, "#3a8a5a"], ["Не сдали", s.failed, "#ba2121"], ["Идёт", s.in_progress, "#adb5bd"]];
+    const total = parts.reduce((sum, p) => sum + p[1], 0);
+    if (!total) { box.append(el("span", "Нет данных", { className: "an-empty" })); return; }
+    const split = el("div", null, { className: "an-split" });
+    const legend = el("div", null, { className: "an-legend" });
+    for (const [label, value, color] of parts) {
+      const piece = el("div", null, { title: label + ": " + value });
+      piece.style.width = (value * 100 / total) + "%";
+      piece.style.background = color;
+      split.append(piece);
+      const item = el("span");
+      const dot = el("i"); dot.style.background = color;
+      item.append(dot, document.createTextNode(label + ": " + value + " (" + Math.round(value * 100 / total) + "%)"));
+      legend.append(item);
+    }
+    box.append(split, legend);
+  }
+
+  function table(tbody, rows, cells) {
+    tbody.replaceChildren();
+    if (!rows.length) {
+      const tr = el("tr"); tr.append(el("td", "Нет данных", { colSpan: 5, className: "an-empty" })); tbody.append(tr); return;
+    }
+    for (const r of rows) {
+      const tr = el("tr");
+      for (const cell of cells(r)) tr.append(cell instanceof Node ? wrap(cell) : el("td", cell ?? "—"));
+      tbody.append(tr);
+    }
+  }
+  const wrap = (node) => { const td = el("td"); td.append(node); return td; };
+
+  function params() {
+    const p = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) if (value) p.set(key, value);
+    return p;
+  }
+
+  // Ссылка на обычный список пользователей с теми же фильтрами (где они есть в админке)
+  function listLink(p) {
+    const q = new URLSearchParams({ role__exact: "STUDENT" });
+    if (p.get("school")) q.set("school__exact", p.get("school"));
+    if (p.get("major")) q.set("major__exact", p.get("major"));
+    if (p.get("year")) q.set("year_of_study__exact", p.get("year"));
+    if (p.get("gpa")) q.set("gpa_range", p.get("gpa"));
+    if (p.get("debt")) q.set("debt", p.get("debt"));
+    $("an-list-link").href = USERS_URL + "?" + q.toString();
+  }
+
+  function activeText() {
+    const parts = [];
+    for (const select of form.querySelectorAll("select")) {
+      if (select.value) parts.push(select.parentElement.firstChild.textContent.trim() + ": " + select.selectedOptions[0].textContent);
+    }
+    $("an-active").textContent = parts.length ? "Фильтр — " + parts.join(", ") : "Показаны все студенты";
+  }
+
+  let current = null;  // запрос, который сейчас выполняется
+
+  async function load() {
+    const p = params();
+    if (current) current.abort();  // старый ответ не должен перезаписать новый фильтр
+    current = new AbortController();
+    const signal = current.signal;
+    history.replaceState(null, "", "?" + p.toString());  // фильтр сохраняется в адресе — ссылкой можно поделиться
+    listLink(p);
+    activeText();
+    $("an-loading").textContent = "загрузка…";
+    let response, d;
+    try {
+      response = await fetch(DATA_URL + "?" + p.toString(), { credentials: "same-origin", signal });
+      if (response.ok) d = await response.json();
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      throw e;
+    }
+    if (!response.ok) { $("an-loading").textContent = "ошибка загрузки (" + response.status + ")"; return; }
+    $("an-loading").textContent = "";
+
+    cards(d.summary);
+    results(d.summary);
+    bars($("an-gpa"), d.gpa);
+    bars($("an-debt"), d.debt);
+    bars($("an-majors"), d.majors);
+    bars($("an-schools"), d.schools);
+    bars($("an-years"), d.years.map((r) => ({ label: r.label + " курс", value: r.value })));
+    table($("an-courses"), d.courses, (c) => [c.name, c.students + " / " + c.capacity, c.avg_score, c.failed]);
+    table($("an-top"), d.top_students, (s) => [
+      el("a", s.name, { href: USER_URL.replace("/0/", "/" + s.id + "/") }), s.major || "—", s.year, s.gpa, s.credits,
+    ]);
+  }
+
+  async function init() {
+    const response = await fetch(OPTIONS_URL, { credentials: "same-origin" });
+    const o = await response.json();
+    fill(form.school, o.schools); fill(form.major, o.majors);
+    fill(form.year, o.years.map((y) => ({ value: y, label: y + " курс" })));
+    fill(form.course, o.courses); fill(form.gpa, o.gpa); fill(form.debt, o.debt);
+
+    // фильтры из адресной строки (если открыли по ссылке)
+    const url = new URLSearchParams(location.search);
+    for (const select of form.querySelectorAll("select")) if (url.get(select.name)) select.value = url.get(select.name);
+
+    form.addEventListener("change", load);
+    $("an-reset").addEventListener("click", () => { form.reset(); load(); });
+    load();
+  }
+
+  init();
+})();
+</script>
+{% endblock %}
