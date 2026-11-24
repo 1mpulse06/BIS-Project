@@ -37,8 +37,11 @@ admin-panel/
 
 1. The browser opens `/admin/analytics/` — an HTML page with a filter form.
 2. JavaScript loads filter options from `/admin/analytics/options/`.
-3. On every filter change it calls `/admin/analytics/data/?school=…&major=…&year=…&course=…&gpa=…`.
+3. On every filter change it calls `/admin/analytics/data/?school=…&major=…&year=…&course=…&gpa=…&debt=…`.
 4. The backend filters students with the ORM, counts the numbers and returns JSON.
+   The debt filter (`filter_by_debt`) counts failed courses per student (total < 50 after the final)
+   and splits students into: no debts, 1–2 failed, 3+ failed (registration closed by the business rule).
+   The same function is used by the user list filter and by the API.
 5. The page redraws cards, charts and tables without reloading. An older request is cancelled
    (`AbortController`), so a slow answer cannot overwrite a newer filter.
 

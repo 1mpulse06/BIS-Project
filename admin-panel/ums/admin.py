@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .analytics import with_total
+from .analytics import DEBT_CHOICES, filter_by_debt, with_total
 from .models import (
     MAX_CREDITS,
     PASSING_SCORE,
@@ -139,6 +139,20 @@ class CreditsLoadFilter(admin.SimpleListFilter):
         return queryset.filter(load__gte=15)
 
 
+class DebtFilter(admin.SimpleListFilter):
+    """Студенты по числу заваленных курсов; 3+ — регистрация на новые курсы закрыта."""
+    title = "задолженности"
+    parameter_name = "debt"
+
+    def lookups(self, request, model_admin):
+        return DEBT_CHOICES
+
+    def queryset(self, request, queryset):
+        if self.value() in dict(DEBT_CHOICES):
+            return filter_by_debt(queryset.filter(role=User.Role.STUDENT), self.value())
+        return queryset
+
+
 class LoggedAdmin(admin.ModelAdmin):
     """Каждое создание, изменение и удаление через панель пишется в журнал."""
 
@@ -174,7 +188,7 @@ class StudentEnrollmentInline(admin.TabularInline):
 @admin.register(User)
 class UserAdmin(LoggedAdmin, BaseUserAdmin):
     list_display = ("username", "full_name", "role_badge", "school", "major", "gpa", "is_active")
-    list_filter = ("role", "school", "major", "year_of_study", GpaFilter, CreditsLoadFilter, "is_active")
+    list_filter = ("role", "school", "major", "year_of_study", GpaFilter, DebtFilter, CreditsLoadFilter, "is_active")
     search_fields = ("username", "first_name", "last_name", "email", "major")
     ordering = ("role", "last_name")
     actions = ["block_users", "unblock_users", "reset_password"]

@@ -47,6 +47,7 @@
   <label>Курс обучения <select name="year"><option value="">Все</option></select></label>
   <label>Предмет <select name="course"><option value="">Все</option></select></label>
   <label>GPA <select name="gpa"><option value="">Любой</option></select></label>
+  <label>Задолженности <select name="debt"><option value="">Все</option></select></label>
   <button type="button" id="an-reset" class="button">Сбросить</button>
   <a id="an-list-link" class="button" href="#">Открыть список студентов</a>
   <span id="an-loading"></span>
@@ -58,6 +59,7 @@
 <div class="an-grid">
   <div class="module"><h2>Итоги по оценкам</h2><div id="an-results"></div></div>
   <div class="module"><h2>Распределение GPA</h2><div id="an-gpa"></div></div>
+  <div class="module"><h2>Задолженности</h2><div id="an-debt"></div></div>
   <div class="module"><h2>По специальностям</h2><div id="an-majors"></div></div>
   <div class="module"><h2>По школам</h2><div id="an-schools"></div></div>
   <div class="module"><h2>По курсам обучения</h2><div id="an-years"></div></div>
@@ -120,6 +122,7 @@
       ["Записей на предметы", s.enrollments, "purple"], ["Средний балл", s.avg_score ?? "—", "dark"],
       ["Сдали", s.passed, "green"], ["Не сдали", s.failed, "red"],
       ["Идёт обучение", s.in_progress, "gray"], ["В зоне риска (GPA < 2)", s.at_risk, "orange"],
+      ["Должников", s.debtors, "orange"], ["Запись закрыта (3+ долга)", s.blocked, "red"],
     ];
     $("an-cards").replaceChildren(...items.map(([label, value, color]) => {
       const card = el("div", null, { className: "an-card c-" + color });
@@ -175,6 +178,7 @@
     if (p.get("major")) q.set("major__exact", p.get("major"));
     if (p.get("year")) q.set("year_of_study__exact", p.get("year"));
     if (p.get("gpa")) q.set("gpa_range", p.get("gpa"));
+    if (p.get("debt")) q.set("debt", p.get("debt"));
     $("an-list-link").href = USERS_URL + "?" + q.toString();
   }
 
@@ -211,6 +215,7 @@
     cards(d.summary);
     results(d.summary);
     bars($("an-gpa"), d.gpa);
+    bars($("an-debt"), d.debt);
     bars($("an-majors"), d.majors);
     bars($("an-schools"), d.schools);
     bars($("an-years"), d.years.map((r) => ({ label: r.label + " курс", value: r.value })));
@@ -225,7 +230,7 @@
     const o = await response.json();
     fill(form.school, o.schools); fill(form.major, o.majors);
     fill(form.year, o.years.map((y) => ({ value: y, label: y + " курс" })));
-    fill(form.course, o.courses); fill(form.gpa, o.gpa);
+    fill(form.course, o.courses); fill(form.gpa, o.gpa); fill(form.debt, o.debt);
 
     // фильтры из адресной строки (если открыли по ссылке)
     const url = new URLSearchParams(location.search);

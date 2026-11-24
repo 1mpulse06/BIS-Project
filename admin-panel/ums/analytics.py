@@ -6,10 +6,17 @@ from django.http import JsonResponse
 from django.template.response import TemplateResponse
 
 from .dashboard import GPA_BUCKETS
-from .models import PASSING_SCORE, Course, Enrollment, User
+from .models import MAX_FAILED_COURSES, PASSING_SCORE, Course, Enrollment, User
 
 # Параметры фильтра из адресной строки: ?school=FIT&major=...&year=2&course=5&gpa=high
 GPA_RANGES = {"low": (0, 2.0), "mid": (2.0, 3.0), "high": (3.0, 4.01)}
+
+# Задолженности: сколько курсов студент завалил (итог < 50 после финала)
+DEBT_CHOICES = [
+    ("none", "без долгов"),
+    ("some", f"есть долги (1–{MAX_FAILED_COURSES - 1})"),
+    ("blocked", f"запись закрыта ({MAX_FAILED_COURSES}+)"),
+]
 
 
 def check_access(request):
@@ -31,6 +38,8 @@ def parse_filters(params):
         filters["course"] = int(params["course"])
     if params.get("gpa") in GPA_RANGES:
         filters["gpa"] = params["gpa"]
+    if params.get("debt") in dict(DEBT_CHOICES):
+        filters["debt"] = params["debt"]
     return filters
 
 
@@ -47,6 +56,8 @@ def filtered_students(filters):
     if "gpa" in filters:
         low, high = GPA_RANGES[filters["gpa"]]
         students = students.filter(gpa__gte=low, gpa__lt=high)
+    if "debt" in filters:
+        students = filter_by_debt(students, filters["debt"])
     return students.distinct()
 
 
@@ -56,6 +67,34 @@ def with_total(enrollments):
         score=Coalesce("attestation1", Value(0)) + Coalesce("attestation2", Value(0))
         + Coalesce("final_exam", Value(0))
     )
+
+
+def failed_counts():
+    """{id студента: сколько курсов он завалил} — только для тех, у кого есть долги."""
+    failed = with_total(Enrollment.objects.filter(final_exam__isnull=False)).filter(score__lt=PASSING_SCORE)
+    return dict(failed.values_list("student_id").annotate(n=Count("id")))
+
+
+def filter_by_debt(students, value):
+    """Фильтр «Задолженности»: none / some / blocked. Общий для списка пользователей и аналитики."""
+    counts = failed_counts()
+    if value == "none":
+        return students.exclude(id__in=list(counts))
+    if value == "some":
+        return students.filter(id__in=[i for i, n in counts.items() if n < MAX_FAILED_COURSES])
+    if value == "blocked":
+        return students.filter(id__in=[i for i, n in counts.items() if n >= MAX_FAILED_COURSES])
+    return students
+
+
+def debt_groups(ids):
+    """Сколько студентов из выборки в каждой группе задолженностей: {"none": .., "some": .., "blocked": ..}."""
+    counts = failed_counts()
+    groups = {"none": 0, "some": 0, "blocked": 0}
+    for i in ids:
+        n = counts.get(i, 0)
+        groups["none" if n == 0 else "some" if n < MAX_FAILED_COURSES else "blocked"] += 1
+    return groups
 
 
 def rows(queryset, field, labels=None):
@@ -93,6 +132,8 @@ def analytics_data(request):
         .exclude(gpa__isnull=True).order_by("-gpa", "last_name")[:10]
     )
 
+    debt = debt_groups(ids)
+
     return JsonResponse({
         "filters": filters,
         "summary": {
@@ -104,10 +145,13 @@ def analytics_data(request):
             "in_progress": enrollments.filter(final_exam__isnull=True).count(),
             "avg_score": as_float(graded.aggregate(v=Avg("score"))["v"]),
             "at_risk": base.filter(gpa__lt=2.0).count(),
+            "debtors": debt["some"] + debt["blocked"],
+            "blocked": debt["blocked"],
         },
         "schools": rows(base, "school", dict(User.School.choices)),
         "majors": rows(base.exclude(major=""), "major"),
         "years": sorted(rows(base, "year_of_study"), key=lambda r: r["label"]),
+        "debt": [{"label": label, "value": debt[key]} for key, label in DEBT_CHOICES],
         "gpa": [{"label": label, "value": base.filter(gpa__gte=low, gpa__lt=high).count()}
                 for low, high, label in GPA_BUCKETS],
         "courses": [{"id": c["course_id"], "name": c["course__name"], "students": c["n"],
@@ -129,6 +173,7 @@ def analytics_options(request):
         "courses": [{"value": c.id, "label": c.name} for c in Course.objects.order_by("name")],
         "gpa": [{"value": "low", "label": "ниже 2.0"}, {"value": "mid", "label": "2.0 – 3.0"},
                 {"value": "high", "label": "3.0 и выше"}],
+        "debt": [{"value": v, "label": l} for v, l in DEBT_CHOICES],
     })
 
 

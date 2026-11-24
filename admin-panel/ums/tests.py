@@ -166,6 +166,24 @@ class AnalyticsTests(TestCase):
         self.client.login(username="student1", password="stud123")
         self.assertEqual(self.client.get("/admin/analytics/data/").status_code, 302)
 
+    def test_debt_filter(self):
+        self.client.login(username="admin", password="admin123")
+        debtor = User.objects.get(username="student42")  # в демо-данных у него 3 заваленных курса
+        self.assertEqual(debtor.failed_courses, 3)
+
+        blocked = self.data("?debt=blocked")
+        self.assertEqual(blocked["summary"]["students"], 1)
+        self.assertEqual([s["id"] for s in blocked["top_students"]], [debtor.pk])
+
+        groups = {g["label"]: g["value"] for g in self.data()["debt"]}
+        self.assertEqual(sum(groups.values()), User.objects.filter(role=User.Role.STUDENT).count())
+        no_debt = self.data("?debt=none")["summary"]
+        self.assertEqual(no_debt["failed"], 0)  # у студентов без долгов нет заваленных курсов
+
+        response = self.client.get("/admin/ums/user/?debt=blocked")
+        self.assertContains(response, "student42")
+        self.assertNotContains(response, "student1<")
+
     def test_enrollment_result_filter(self):
         self.client.login(username="admin", password="admin123")
         for value in ("passed", "failed", "progress"):

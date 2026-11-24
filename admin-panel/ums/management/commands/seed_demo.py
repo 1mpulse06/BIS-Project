@@ -191,9 +191,16 @@ class Command(BaseCommand):
         self.seed_attendance(users)
         self.seed_library(users)
         self.seed_tasks()
+        self.seed_debtor()
 
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS("Тестовые данные готовы. Вход: admin / admin123 или manager / manager123"))
+
+    @staticmethod
+    def seed_debtor():
+        """Один студент с 3 заваленными курсами — чтобы в фильтре «Задолженности» была группа «запись закрыта»."""
+        Enrollment.objects.filter(student__username="student42", course__name="Discrete Mathematics").update(
+            attestation1=10, attestation2=10, final_exam=10)
 
     @staticmethod
     def apply_course_codes():
