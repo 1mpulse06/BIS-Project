@@ -70,7 +70,7 @@ Access is decided by the user's role. When a user is saved, `sync_role_access` i
 | Role | `is_staff` | `is_superuser` | Group | Access |
 |---|---|---|---|---|
 | Admin | yes | yes | — | everything |
-| Manager | yes | no | `Managers` | courses, enrollments, requests, news, messages, view users |
+| Manager | yes | no | `Managers` | courses, enrollments, requests, news, messages, view users and attendance |
 | Teacher | no | no | — | no panel access |
 | Student | no | no | — | no panel access |
 
@@ -78,6 +78,8 @@ Access is decided by the user's role. When a user is saved, `sync_role_access` i
 - A manager cannot create or delete users and cannot open the action log (HTTP 403).
 - Teachers and students are redirected to the login page.
 - The dashboard is part of the admin site, so only staff can open it; the log block is shown only with the `view_logrecord` permission.
+- The "Needs attention" block shows each warning only if the user has the `view` permission for that table,
+  and the attendance block only with `view_attendance`, so the dashboard never leaks data the user cannot open.
 
 ### Account control
 

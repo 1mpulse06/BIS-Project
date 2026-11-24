@@ -192,9 +192,34 @@ class Command(BaseCommand):
         self.seed_library(users)
         self.seed_tasks()
         self.seed_debtor()
+        self.seed_bulk_attendance()
 
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS("Тестовые данные готовы. Вход: admin / admin123 или manager / manager123"))
+
+    @staticmethod
+    def seed_bulk_attendance():
+        """Отметки за 4 недели для всех студентов курсов с расписанием; у части студентов много пропусков."""
+        if Attendance.objects.count() >= 100:
+            return
+        rng = random.Random(7)
+        mondays = [date(2026, 10, 26) + timedelta(weeks=w) for w in range(4)]
+        skippers = set()  # студенты, которые часто пропускают
+        marks = []
+        enrollments = Enrollment.objects.filter(course__sessions__isnull=False).select_related("student").distinct()
+        for enrollment in enrollments:
+            student = enrollment.student
+            if student.pk not in skippers and rng.random() < 0.15:
+                skippers.add(student.pk)
+            miss = 0.45 if student.pk in skippers else 0.07
+            for session in enrollment.course.sessions.all():
+                for monday in mondays:
+                    roll = rng.random()
+                    status = (Attendance.Status.ABSENT if roll < miss else
+                              Attendance.Status.LATE if roll < miss + 0.06 else Attendance.Status.PRESENT)
+                    marks.append(Attendance(student=student, session=session,
+                                            date=monday + timedelta(days=session.day_of_week - 1), status=status))
+        Attendance.objects.bulk_create(marks, ignore_conflicts=True)
 
     @staticmethod
     def seed_debtor():

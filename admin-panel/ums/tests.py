@@ -115,6 +115,32 @@ class AdminFeatureTests(TestCase):
         self.assertContains(response, "Заявки на рассмотрении")
         self.assertNotContains(response, "Весь журнал")
 
+    def test_dashboard_alerts_and_links(self):
+        self.client.login(username="admin", password="admin123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Требует внимания")
+        alerts = response.context["alerts"]
+        self.assertTrue(any("3+ долга" in text for text, _, _ in alerts))
+        for text, count, url in alerts:  # каждая ссылка открывает рабочую страницу
+            self.assertGreater(count, 0)
+            if not url.startswith("#"):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_dashboard_attendance(self):
+        from .dashboard import LOW_ATTENDANCE
+        self.client.login(username="admin", password="admin123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Посещаемость ниже")
+        attendance = response.context["attendance"]
+        self.assertIsNotNone(attendance["total"])
+        self.assertTrue(all(s["percent"] < LOW_ATTENDANCE for s in attendance["low"]))
+
+    def test_manager_sees_attendance_but_not_library_alert(self):
+        self.client.login(username="manager", password="manager123")
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Посещаемость")
+        self.assertNotIn("Просроченные книги в библиотеке", [t for t, _, _ in response.context["alerts"]])
+
     def test_student_page_shows_courses(self):
         self.client.login(username="admin", password="admin123")
         student = User.objects.get(username="student2")

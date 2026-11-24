@@ -31,6 +31,15 @@
   .column .stick { width: 100%; background: var(--primary); border-radius: 3px 3px 0 0; min-height: 2px; }
   .column .day { margin-top: 4px; color: var(--body-quiet-color); }
 
+  .alerts { margin-bottom: 20px; }
+  .alerts ul { margin: 0; padding: 6px 12px; list-style: none; }
+  .alerts li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--hairline-color); font-size: 14px; }
+  .alerts li:last-child { border-bottom: 0; }
+  .alerts .count { min-width: 28px; text-align: center; padding: 2px 8px; border-radius: 10px; background: #c47f17; color: #fff; font-weight: bold; }
+  .alerts .ok { padding: 10px 12px; color: #3a8a5a; font-weight: bold; }
+  .att-total { font-size: 30px; font-weight: bold; }
+  .att-total small { font-size: 13px; font-weight: normal; color: var(--body-quiet-color); }
+  .bar-fill.low { background: #c47f17; }
   .dash-summary { font-size: 13px; color: var(--body-quiet-color); margin: 0 0 16px; }
   .dash-list td { font-size: 13px; }
 </style>
@@ -51,7 +60,47 @@
   <p class="dash-summary">Средний GPA студентов: <b>{{ avg_gpa|floatformat:2|default:"—" }}</b> · Новостей: <b>{{ news_total }}</b>
     {% if perms.ums.view_user %} · <a href="{% url 'admin:analytics' %}"><b>Аналитика с фильтрами &rarr;</b></a>{% endif %}</p>
 
+  <div class="module alerts">
+    <h2>Требует внимания</h2>
+    {% if alerts %}
+    <ul>
+      {% for text, count, url in alerts %}
+      <li><span class="count">{{ count }}</span><a href="{{ url }}">{{ text }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="ok">Всё в порядке — проблем не найдено</div>
+    {% endif %}
+  </div>
+
   <div class="dash-grid">
+    {% if attendance %}
+    <div class="module" id="attendance">
+      <h2>Посещаемость</h2>
+      <div>
+        <div class="att-total">{{ attendance.total|default:"—" }}{% if attendance.total is not None %}%{% endif %}
+          <small>посещённых пар (опоздание считается как присутствие)</small></div>
+        {% for name, percent in attendance.by_course %}
+        <div class="bar-row"><span class="name" title="{{ name }}">{{ name }}</span>
+          <div class="bar-track"><div class="bar-fill{% if percent < attendance.low_limit %} low{% endif %}" style="width:{{ percent }}%"></div></div>
+          <span class="val">{{ percent }}%</span></div>
+        {% empty %}Отметок пока нет{% endfor %}
+      </div>
+    </div>
+
+    <div class="module">
+      <h2>Посещаемость ниже {{ attendance.low_limit }}%</h2>
+      <table class="dash-list" style="width:100%">
+        {% for s in attendance.low %}
+        <tr><td><a href="{% url 'admin:ums_user_change' s.id %}">{{ s.name }}</a></td>
+            <td style="white-space:nowrap">пропусков: {{ s.missed }}</td>
+            <td style="text-align:right"><b style="color:#ba2121">{{ s.percent }}%</b></td></tr>
+        {% empty %}<tr><td>Таких студентов нет</td></tr>{% endfor %}
+        <tr><td colspan="3"><a href="{% url 'admin:ums_attendance_changelist' %}?status__exact=ABSENT">Все пропуски &rarr;</a></td></tr>
+      </table>
+    </div>
+    {% endif %}
+
     <div class="module">
       <h2>Студенты по специальностям</h2>
       <div>
