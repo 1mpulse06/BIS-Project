@@ -11,6 +11,7 @@ export interface CourseOption {
   instructor: string;
   targetMajor: string;
   targetYear: number;
+  lectureDays: number[];
   enrolled: boolean;
   eligible: boolean;
   reason: string | null;

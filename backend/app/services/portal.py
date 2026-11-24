@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 from fastapi import HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from app.db.models import Attendance, Book, ClassSession, Course, Enrollment, Loan, Message, Role, Task, User
 
 MAX_CREDITS, MAX_FAILED_COURSES, PASSING_SCORE = 21, 3, 50
@@ -37,7 +37,11 @@ def registration_payload(db: Session, user: User) -> dict:
     enrolled = db.scalars(select(Enrollment).options(joinedload(Enrollment.course)).where(Enrollment.student_id == user.id)).unique().all()
     enrolled_ids = {x.course_id for x in enrolled}; credits = sum(x.course.credits for x in enrolled)
     failed = sum(1 for x in enrolled if x.total is not None and x.total < PASSING_SCORE)
-    courses = db.scalars(select(Course).options(joinedload(Course.instructors), joinedload(Course.enrollments)).order_by(Course.code)).unique().all()
+    courses = db.scalars(
+        select(Course)
+        .options(joinedload(Course.instructors), joinedload(Course.enrollments), selectinload(Course.sessions))
+        .order_by(Course.code)
+    ).unique().all()
     rows = []
     for course in courses:
         reason = None
@@ -47,7 +51,18 @@ def registration_payload(db: Session, user: User) -> dict:
         elif course.target_major != "Any" and course.target_major != user.program: reason = f"Only for {course.target_major}"
         elif course.target_year and course.target_year != user.year: reason = f"Only for year {course.target_year}"
         elif len(course.enrollments) >= course.capacity: reason = "No free places"
-        rows.append({"code": course.code, "title": course.title, "credits": course.credits, "instructor": instructors(course), "targetMajor": course.target_major, "targetYear": course.target_year, "enrolled": course.id in enrolled_ids, "eligible": reason is None, "reason": reason})
+        rows.append({
+            "code": course.code,
+            "title": course.title,
+            "credits": course.credits,
+            "instructor": instructors(course),
+            "targetMajor": course.target_major,
+            "targetYear": course.target_year,
+            "lectureDays": sorted({session.day for session in course.sessions if session.kind == "LECTURE"}),
+            "enrolled": course.id in enrolled_ids,
+            "eligible": reason is None,
+            "reason": reason,
+        })
     return {"credits": credits, "limit": MAX_CREDITS, "courses": rows}
 
 

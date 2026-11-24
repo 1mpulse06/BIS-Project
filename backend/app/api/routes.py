@@ -51,6 +51,8 @@ def enroll(data: CodeIn, user: User = Depends(require(Role.STUDENT)), db: Sessio
     if course.target_year and course.target_year != user.year: fail(409, f"Only for year {course.target_year}")
     if sum(x.course.credits for x in current) + course.credits > MAX_CREDITS: fail(409, f"Credit limit is {MAX_CREDITS}")
     if sum(1 for x in current if x.total is not None and x.total < PASSING_SCORE) > 3: fail(409, "Too many failed courses")
+    if registration_preview(db, user, course.code)["hasConflicts"]:
+        fail(409, "This course overlaps with your current schedule")
     count = db.scalar(select(__import__('sqlalchemy').func.count()).select_from(Enrollment).where(Enrollment.course_id == course.id))
     if count >= course.capacity: fail(409, "No free places")
     db.add(Enrollment(student_id=user.id, course_id=course.id)); db.commit()

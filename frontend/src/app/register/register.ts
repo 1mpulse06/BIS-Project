@@ -55,6 +55,11 @@ export class Register {
     return `${String(hour).padStart(2, '0')}:00`;
   }
 
+  protected lectureDays(days: number[]): string {
+    const labels = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    return days.map((day) => labels[day] ?? '').filter(Boolean).join(', ') || '—';
+  }
+
   protected dismissPreview(): void {
     this.preview.set(null);
   }

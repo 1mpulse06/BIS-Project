@@ -17,44 +17,6 @@
   @if (data(); as d) {
     <p class="metric">Credits in use <strong>{{ d.credits }} / {{ d.limit }}</strong></p>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Code</th>
-          <th>Course</th>
-          <th>Credits</th>
-          <th>For</th>
-          <th>Instructor</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (c of d.courses; track c.code) {
-          <tr>
-            <td>{{ c.code }}</td>
-            <td>{{ c.title }}</td>
-            <td>{{ c.credits }}</td>
-            <td>
-              {{ c.targetMajor }}
-              @if (c.targetYear) {
-                · year {{ c.targetYear }}
-              }
-            </td>
-            <td>{{ c.instructor }}</td>
-            <td>
-              @if (c.enrolled) {
-                Registered
-              } @else if (c.eligible) {
-                <button type="button" (click)="showPreview(c.code)">Preview schedule</button>
-              } @else {
-                {{ c.reason }}
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-
     @if (preview(); as p) {
       <section class="preview-card" aria-live="polite">
         <div class="preview-header">
@@ -62,7 +24,7 @@
             <p class="eyebrow">Registration preview</p>
             <h2>{{ p.course.code }} · {{ p.course.title }}</h2>
             @if (p.hasConflicts) {
-              <p class="conflict-copy">Overlapping classes are highlighted in red. You can still confirm if you want to keep both sessions.</p>
+              <p class="conflict-copy">Overlapping classes are highlighted in red. Choose a course without conflicts to continue.</p>
             } @else {
               <p class="success-copy">No overlapping sessions. This course fits into your current week.</p>
             }
@@ -89,10 +51,49 @@
         </div>
         <div class="preview-actions">
           <button class="button-quiet" type="button" (click)="dismissPreview()">Cancel</button>
-          <button type="button" (click)="confirmRegistration()">Confirm registration</button>
+          <button type="button" [disabled]="p.hasConflicts" (click)="confirmRegistration()">Confirm registration</button>
         </div>
       </section>
     }
+
+    <h2>Available courses</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Course</th>
+          <th>Credits</th>
+          <th>Lecture days</th>
+          <th>For</th>
+          <th>Instructor</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of d.courses; track c.code) {
+          <tr>
+            <td>{{ c.code }}</td>
+            <td>{{ c.title }}</td>
+            <td>{{ c.credits }}</td>
+            <td>{{ lectureDays(c.lectureDays) }}</td>
+            <td>
+              {{ c.targetMajor }}
+              @if (c.targetYear) { · year {{ c.targetYear }} }
+            </td>
+            <td>{{ c.instructor }}</td>
+            <td>
+              @if (c.enrolled) {
+                Registered
+              } @else if (c.eligible) {
+                <button type="button" (click)="showPreview(c.code)">Preview schedule</button>
+              } @else {
+                {{ c.reason }}
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
   } @else if (!error()) {
     <p>Loading…</p>
   }
