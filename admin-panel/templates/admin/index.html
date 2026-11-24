@@ -48,7 +48,8 @@
     {% endfor %}
   </div>
 
-  <p class="dash-summary">Средний GPA студентов: <b>{{ avg_gpa|floatformat:2|default:"—" }}</b> · Новостей: <b>{{ news_total }}</b></p>
+  <p class="dash-summary">Средний GPA студентов: <b>{{ avg_gpa|floatformat:2|default:"—" }}</b> · Новостей: <b>{{ news_total }}</b>
+    {% if perms.ums.view_user %} · <a href="{% url 'admin:analytics' %}"><b>Аналитика с фильтрами &rarr;</b></a>{% endif %}</p>
 
   <div class="dash-grid">
     <div class="module">
