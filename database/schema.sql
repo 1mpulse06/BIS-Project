@@ -206,3 +206,65 @@ INSERT INTO ums_news (title, content, author_id, is_published) VALUES
 
 INSERT INTO ums_logrecord (user_id, action) VALUES
 (4, 'Student logged in and checked grades.');
+
+
+-- 1. Функция-триггер при изменении статуса заявки студента
+CREATE OR REPLACE FUNCTION fn_on_request_status_update()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_status_text TEXT;
+BEGIN
+    IF OLD.status IS DISTINCT FROM NEW.status AND NEW.status IN ('APPROVED', 'REJECTED') THEN
+        IF NEW.status = 'APPROVED' THEN
+            v_status_text := 'одобрена';
+        ELSE
+            v_status_text := 'отклонена';
+        END IF;
+
+        -- Автоматически отправляем уведомление студенту в ums_message
+        IF NEW.reviewed_by_id IS NOT NULL THEN
+            INSERT INTO ums_message (sender_id, receiver_id, text)
+            VALUES (
+                NEW.reviewed_by_id,
+                NEW.sender_id,
+                'Статус вашей заявки ("' || LEFT(NEW.content, 40) || '...") изменён: ' || v_status_text || '.'
+            );
+        END IF;
+
+        -- Автоматически пишем в журнал аудита ums_logrecord
+        INSERT INTO ums_logrecord (user_id, action)
+        VALUES (
+            NEW.reviewed_by_id,
+            'Request #' || NEW.id || ' status changed to ' || NEW.status
+        );
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_request_status_change ON ums_request;
+CREATE TRIGGER trg_request_status_change
+AFTER UPDATE ON ums_request
+FOR EACH ROW
+EXECUTE FUNCTION fn_on_request_status_update();
+
+-- 2. Функция-триггер при публикации новости
+CREATE OR REPLACE FUNCTION fn_on_news_insert()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO ums_logrecord (user_id, action)
+    VALUES (NEW.author_id, 'Published news: ' || LEFT(NEW.title, 100));
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_news_created ON ums_news;
+CREATE TRIGGER trg_news_created
+AFTER INSERT ON ums_news
+FOR EACH ROW
+EXECUTE FUNCTION fn_on_news_insert();
