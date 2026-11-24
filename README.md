@@ -21,7 +21,7 @@ BIS-Project/
 ├── frontend/      user interface
 ├── backend/       API and business logic
 ├── database/      SQL schema, transactions
-└── testing/       test plans, test cases, bug reports
+└── testing/       testing
 ```
 
 Each folder has its own README with what goes there and how to run it.
@@ -76,10 +76,6 @@ Send the token as `Authorization: Bearer <token>` (it comes from `POST /api/auth
 The rules are the panel's own: 21-credit limit, three failed courses, free places,
 attestations 0–30 and exam 0–40. Registration runs in a transaction with `select_for_update()`,
 so two students cannot take the last place at the same time.
-
-## Testing
-
-See [testing/README.md](testing/README.md): how to run the tests, what they cover and a manual checklist.
 
 ## How to contribute
 
