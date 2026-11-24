@@ -268,3 +268,19 @@ CREATE TRIGGER trg_news_created
 AFTER INSERT ON ums_news
 FOR EACH ROW
 EXECUTE FUNCTION fn_on_news_insert();
+
+
+
+CREATE TABLE IF NOT EXISTS ums_user_groups (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES ums_user(id) ON DELETE CASCADE,
+    group_id INTEGER NOT NULL REFERENCES auth_group(id) ON DELETE CASCADE,
+    UNIQUE (user_id, group_id)
+);
+
+CREATE TABLE IF NOT EXISTS ums_user_user_permissions (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES ums_user(id) ON DELETE CASCADE,
+    permission_id INTEGER NOT NULL REFERENCES auth_permission(id) ON DELETE CASCADE,
+    UNIQUE (user_id, permission_id)
+);
