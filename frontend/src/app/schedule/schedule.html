@@ -4,15 +4,17 @@
   }
 
   @if (data(); as d) {
-    <h1>My schedule</h1>
-    <p>
-      {{ user()?.fullName }}
-      @if (user()?.program) {
-        — {{ user()?.program }}, year {{ user()?.year }}
-      } @else if (user()?.department) {
-        — {{ user()?.department }}
-      }
-    </p>
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">Weekly planner</p>
+        <h1>My schedule</h1>
+        <p>
+          {{ user()?.fullName }}
+          @if (user()?.program) { — {{ user()?.program }}, year {{ user()?.year }} }
+          @else if (user()?.department) { — {{ user()?.department }} }
+        </p>
+      </div>
+    </section>
 
     <h2>Today</h2>
     @if (todaySessions().length) {
@@ -43,7 +45,7 @@
     }
 
     <h2>Week</h2>
-    <table>
+    <div class="schedule-scroll"><table class="week-grid">
       <thead>
         <tr>
           <th>Time</th>
@@ -59,8 +61,8 @@
             @for (day of days; track day.value) {
               <td>
                 @for (s of cell(day.value, hour); track s.code + s.start) {
-                  <div>
-                    <strong>{{ s.code }}</strong> {{ s.kind }}
+                  <div class="session-chip">
+                    <strong>{{ s.code }}</strong><span>{{ s.kind }}</span>
                     <small>{{ s.start }}–{{ s.end }} · {{ s.room }}</small>
                   </div>
                 }
@@ -69,7 +71,7 @@
           </tr>
         }
       </tbody>
-    </table>
+    </table></div>
 
     <h2>My courses</h2>
     <table>

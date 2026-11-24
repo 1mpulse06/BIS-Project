@@ -22,6 +22,26 @@ export interface RegistrationData {
   courses: CourseOption[];
 }
 
+export type ScheduleItemStatus = 'EXISTING' | 'NEW' | 'CONFLICT';
+
+export interface RegistrationPreviewSession {
+  code: string;
+  title: string;
+  kind: 'LECTURE' | 'PRACTICE' | 'LAB';
+  day: 1 | 2 | 3 | 4 | 5;
+  start: string;
+  end: string;
+  room: string;
+  instructor: string;
+  status: ScheduleItemStatus;
+}
+
+export interface RegistrationPreview {
+  course: { code: string; title: string };
+  sessions: RegistrationPreviewSession[];
+  hasConflicts: boolean;
+}
+
 export interface GradeRow {
   code: string;
   title: string;
@@ -168,6 +188,10 @@ export class PortalService {
 
   enroll(code: string): Promise<RegistrationData> {
     return this.request<RegistrationData>('POST', '/registration', { code });
+  }
+
+  previewRegistration(code: string): Promise<RegistrationPreview> {
+    return this.request<RegistrationPreview>('POST', '/registration/preview', { code });
   }
 
   grades(): Promise<GradesData> {

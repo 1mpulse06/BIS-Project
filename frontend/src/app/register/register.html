@@ -1,5 +1,11 @@
 <main>
-  <h1>Register for course</h1>
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Course catalogue</p>
+      <h1>Build your semester</h1>
+      <p>Preview each course in your weekly timetable before you confirm registration.</p>
+    </div>
+  </section>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -9,7 +15,7 @@
   }
 
   @if (data(); as d) {
-    <p>Credits in use: {{ d.credits }} / {{ d.limit }}</p>
+    <p class="metric">Credits in use <strong>{{ d.credits }} / {{ d.limit }}</strong></p>
 
     <table>
       <thead>
@@ -39,7 +45,7 @@
               @if (c.enrolled) {
                 Registered
               } @else if (c.eligible) {
-                <button type="button" (click)="enroll(c.code)">Register</button>
+                <button type="button" (click)="showPreview(c.code)">Preview schedule</button>
               } @else {
                 {{ c.reason }}
               }
@@ -48,6 +54,45 @@
         }
       </tbody>
     </table>
+
+    @if (preview(); as p) {
+      <section class="preview-card" aria-live="polite">
+        <div class="preview-header">
+          <div>
+            <p class="eyebrow">Registration preview</p>
+            <h2>{{ p.course.code }} · {{ p.course.title }}</h2>
+            @if (p.hasConflicts) {
+              <p class="conflict-copy">Overlapping classes are highlighted in red. You can still confirm if you want to keep both sessions.</p>
+            } @else {
+              <p class="success-copy">No overlapping sessions. This course fits into your current week.</p>
+            }
+          </div>
+          <button class="button-quiet" type="button" (click)="dismissPreview()">Close</button>
+        </div>
+        <div class="schedule-scroll">
+          <table class="week-grid">
+            <thead><tr><th>Time</th>@for (day of days; track day.value) { <th>{{ day.label }}</th> }</tr></thead>
+            <tbody>
+              @for (hour of hours(); track hour) {
+                <tr><th>{{ hourLabel(hour) }}</th>
+                  @for (day of days; track day.value) {
+                    <td>@for (session of previewCell(day.value, hour); track session.code + session.start) {
+                      <div class="session-chip" [class.is-new]="session.status === 'NEW'" [class.is-conflict]="session.status === 'CONFLICT'">
+                        <strong>{{ session.code }}</strong><span>{{ session.kind }}</span><small>{{ session.start }}–{{ session.end }} · {{ session.room }}</small>
+                      </div>
+                    }</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="preview-actions">
+          <button class="button-quiet" type="button" (click)="dismissPreview()">Cancel</button>
+          <button type="button" (click)="confirmRegistration()">Confirm registration</button>
+        </div>
+      </section>
+    }
   } @else if (!error()) {
     <p>Loading…</p>
   }
