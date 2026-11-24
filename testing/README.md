@@ -1,6 +1,19 @@
 # Testing
 
-How the project is tested: automated tests, how to run them, and a manual checklist before a demo or a merge.
+Folder for testing work: test plans, test cases, bug reports and test results.
+
+## What goes here
+
+```
+testing/
+├── README.md        this file: how to run tests, what is covered, manual checklist
+├── test-cases/      test cases: steps, expected result, actual result
+├── reports/         test results and screenshots
+└── bugs/            descriptions of found bugs (or link to the GitHub issue)
+```
+
+Automated tests stay next to the code they check (for example `admin-panel/ums/tests.py`),
+this folder is for documents and manual testing.
 
 ## Status
 

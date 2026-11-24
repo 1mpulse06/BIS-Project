@@ -20,7 +20,8 @@ BIS-Project/
 ├── admin-panel/   Django admin & manager panel
 ├── frontend/      user interface
 ├── backend/       API and business logic
-└── database/      SQL schema, transactions
+├── database/      SQL schema, transactions
+└── testing/       test plans, test cases, bug reports
 ```
 
 Each folder has its own README with what goes there and how to run it.
@@ -78,7 +79,7 @@ so two students cannot take the last place at the same time.
 
 ## Testing
 
-See [TESTING.md](TESTING.md): how to run the tests, what they cover and a manual checklist.
+See [testing/README.md](testing/README.md): how to run the tests, what they cover and a manual checklist.
 
 ## How to contribute
 
