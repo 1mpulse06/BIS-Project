@@ -22,7 +22,7 @@ from ums.models import (
 
 # Те же тестовые аккаунты, что и в консольной версии на Java
 USERS = [
-    dict(username="admin", password="admin123", first_name="Алина", last_name="Сарсен", role="ADMIN"),
+    dict(username="admin", password="admin123", first_name="Алихан", last_name="Маратов", role="ADMIN"),
     dict(username="manager", password="manager123", first_name="Аружан", last_name="Бектур", role="MANAGER"),
     dict(username="teacher1", password="teach123", first_name="Диас", last_name="Танирберген",
          role="TEACHER", title="Professor", h_index=5),
