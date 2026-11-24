@@ -192,6 +192,14 @@ class AnalyticsTests(TestCase):
         self.client.login(username="student1", password="stud123")
         self.assertEqual(self.client.get("/admin/analytics/data/").status_code, 302)
 
+    def test_analytics_section_in_menu(self):
+        self.client.login(username="admin", password="admin123")
+        response = self.client.get("/admin/")
+        section = next(app for app in response.context["app_list"] if app["name"] == "Аналитика")
+        for model in section["models"]:  # каждая ссылка раздела открывается
+            self.assertEqual(self.client.get(model["admin_url"]).status_code, 200, model["admin_url"])
+        self.assertContains(self.client.get("/admin/ums/"), "Курсы")  # страница одного приложения не ломается
+
     def test_debt_filter(self):
         self.client.login(username="admin", password="admin123")
         debtor = User.objects.get(username="student42")  # в демо-данных у него 3 заваленных курса
