@@ -6,6 +6,8 @@ venv/
 
 # Django
 *.sqlite3
+*.db
+.pytest_cache/
 staticfiles/
 media/
 
