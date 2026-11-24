@@ -123,6 +123,57 @@ class AdminFeatureTests(TestCase):
         self.assertContains(response, "из 21 кредитов")
 
 
+class AnalyticsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def data(self, query=""):
+        return self.client.get(f"/admin/analytics/data/{query}").json()
+
+    def test_page_and_api_for_admin(self):
+        self.client.login(username="admin", password="admin123")
+        self.assertContains(self.client.get("/admin/analytics/"), "Лучшие студенты")
+        self.assertIn("FIT", [s["value"] for s in self.client.get("/admin/analytics/options/").json()["schools"]])
+        total = self.data()["summary"]["students"]
+        self.assertEqual(total, User.objects.filter(role=User.Role.STUDENT).count())
+
+    def test_filters_narrow_results(self):
+        self.client.login(username="admin", password="admin123")
+        everyone = self.data()["summary"]["students"]
+        high = self.data("?gpa=high")
+        self.assertLess(high["summary"]["students"], everyone)
+        self.assertTrue(all(s["gpa"] >= 3.0 for s in high["top_students"]))
+        year2 = self.data("?year=2")["summary"]["students"]
+        self.assertEqual(year2, User.objects.filter(role=User.Role.STUDENT, year_of_study=2).count())
+
+    def test_course_filter_counts_only_that_course(self):
+        self.client.login(username="admin", password="admin123")
+        course = Course.objects.get(name="Information Security")
+        d = self.data(f"?course={course.pk}")
+        self.assertEqual(d["summary"]["enrollments"], course.enrollments.count())
+        self.assertEqual([c["name"] for c in d["courses"]], ["Information Security"])
+
+    def test_bad_filter_values_are_ignored(self):
+        self.client.login(username="admin", password="admin123")
+        d = self.data("?school=HACK&year=abc&gpa=<script>")
+        self.assertEqual(d["filters"], {})
+
+    def test_manager_allowed_student_not(self):
+        self.client.login(username="manager", password="manager123")
+        self.assertEqual(self.client.get("/admin/analytics/data/").status_code, 200)
+        self.client.logout()
+        self.client.login(username="student1", password="stud123")
+        self.assertEqual(self.client.get("/admin/analytics/data/").status_code, 302)
+
+    def test_enrollment_result_filter(self):
+        self.client.login(username="admin", password="admin123")
+        for value in ("passed", "failed", "progress"):
+            self.assertEqual(self.client.get(f"/admin/ums/enrollment/?result={value}").status_code, 200)
+        for value in ("none", "partial", "full"):
+            self.assertEqual(self.client.get(f"/admin/ums/user/?load={value}").status_code, 200)
+
+
 class EnrollmentRulesTests(TestCase):
     def setUp(self):
         self.student = User.objects.create_user("s", password="x", role=User.Role.STUDENT)
