@@ -76,6 +76,10 @@ The rules are the panel's own: 21-credit limit, three failed courses, free place
 attestations 0–30 and exam 0–40. Registration runs in a transaction with `select_for_update()`,
 so two students cannot take the last place at the same time.
 
+## Testing
+
+See [TESTING.md](TESTING.md): how to run the tests, what they cover and a manual checklist.
+
 ## How to contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md): one branch per task, pull request into `main`.
