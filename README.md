@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Lecture time** | TODO: day and time (for example Mon 17:00–19:00) |
-| **Group** | TODO: group number and name |
+| **Lecture time** | Tuesday, 17:00–20:00 |
+| **Group** | Group 3 — University Management System |
 | **Team number** | 3 |
 | **Project name** | University Management System |
 
@@ -12,10 +12,10 @@
 | Student ID | GitHub username | My contribution |
 |---|---|---|
 | 22B031321 | [1mpulse06](https://github.com/1mpulse06) | GitHub repository and project management; admin panel (Django): roles and access, registration rules, security and action log, dashboard, analytics with filters, RU/EN; docs and tests |
-| TODO | [Jonny440](https://github.com/Jonny440) | Frontend (Angular): registration, schedule, authorization; portal JSON API; standalone FastAPI backend |
-| TODO | [amirshadev](https://github.com/amirshadev) | Backend: limit for courses; to-do list page |
-| TODO | [akbotabakytnur](https://github.com/akbotabakytnur) | Database: SQL schema, transaction for checking places before registration |
-| TODO | [Alim1512](https://github.com/Alim1512) | Testing, analytics and integrations |
+| 24B031689 | [Jonny440](https://github.com/Jonny440) | Frontend (Angular): registration, schedule, authorization; portal JSON API; standalone FastAPI backend |
+| 24B030322 | [amirshadev](https://github.com/amirshadev) | Backend: limit for courses; to-do list page |
+| 23B031242 | [akbotabakytnur](https://github.com/akbotabakytnur) | Database: SQL schema, transaction for checking places before registration |
+| 23B031207 | [Alim1512](https://github.com/Alim1512) | Testing, analytics and integrations |
 
 ## What the system does
 

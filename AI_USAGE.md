@@ -33,7 +33,7 @@ app and by tests, and I need to understand the code to explain and change it.
 
 | Student ID | AI tool | Used for | What was checked or changed |
 |---|---|---|---|
-| _to fill_ | | | |
-| _to fill_ | | | |
-| _to fill_ | | | |
-| _to fill_ | | | |
+| 24B031689 | _to fill_ | | |
+| 24B030322 | _to fill_ | | |
+| 23B031242 | _to fill_ | | |
+| 23B031207 | _to fill_ | | |
