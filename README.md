@@ -1,17 +1,40 @@
 # BIS Project — University Management System
 
-University Management System for a research-oriented university: users, courses, registration,
-grades, requests, news and an admin / manager panel.
+| | |
+|---|---|
+| **Lecture time** | TODO: day and time (for example Mon 17:00–19:00) |
+| **Group** | TODO: group number and name |
+| **Team number** | 3 |
+| **Project name** | University Management System |
 
 ## Team
 
-| Member | Task |
-|---|---|
-| Batyrbekov Zhanibek | Frontend: registration, schedule page, authorization |
-| Shadeyev Amir | Backend: limit for courses |
-| Maratov Alikhan | GitHub, project management, admin panel |
-| Bakytnur Akbota | Database: SQL transaction for checking places before registration |
-| Amangeldi Alimzhan | Testing,Analytics and integrations |
+| Student ID | GitHub username | My contribution |
+|---|---|---|
+| 22B031321 | [1mpulse06](https://github.com/1mpulse06) | GitHub repository and project management; admin panel (Django): roles and access, registration rules, security and action log, dashboard, analytics with filters, RU/EN; docs and tests |
+| TODO | [Jonny440](https://github.com/Jonny440) | Frontend (Angular): registration, schedule, authorization; portal JSON API; standalone FastAPI backend |
+| TODO | [amirshadev](https://github.com/amirshadev) | Backend: limit for courses; to-do list page |
+| TODO | [akbotabakytnur](https://github.com/akbotabakytnur) | Database: SQL schema, transaction for checking places before registration |
+| TODO | [Alim1512](https://github.com/Alim1512) | Testing, analytics and integrations |
+
+## What the system does
+
+One system for a university: students register for courses (with checks: 21 credits, free places,
+no registration after 3 failed courses), see their schedule, grades, transcript and attendance, borrow
+library books and send messages; teachers enter grades and attendance; managers and admins control
+everything in the admin panel with a dashboard and analytics.
+
+## Demo components
+
+| Component | Status | What is done | Code |
+|---|---|---|---|
+| 5+ functions | Works | 1) course registration with rules, 2) schedule, 3) grades and transcript, 4) attendance, 5) library, 6) messages and requests, 7) role-based admin panel with dashboard and analytics | [frontend/src/app](frontend/src/app), [admin-panel/ums](admin-panel/ums) |
+| Multi-language | Partly | Admin panel: Russian / English switch in the header (all pages, dashboard and analytics). The student portal is English only | [admin-panel/locale](admin-panel/locale), [base_site.html](admin-panel/templates/admin/base_site.html) |
+| Search | Works | Admin panel: search in users, courses, enrollments, requests, messages, log; analytics with 6 filters | [admin-panel/ums/admin.py](admin-panel/ums/admin.py), [analytics.py](admin-panel/ums/analytics.py) |
+| Admin panel | Works | Roles and access, user blocking and password reset, request review, CSV export, action log, dashboard with "needs attention", analytics | [admin-panel/](admin-panel) |
+
+Project documents (aim, objectives, competitors, SWOT, use-case and ER diagrams): [docs/](docs).
+Demo data: [seed/](seed). AI usage: [AI_USAGE.md](AI_USAGE.md).
 
 ## Structure
 
@@ -21,18 +44,26 @@ BIS-Project/
 ├── frontend/      user interface
 ├── backend/       API and business logic
 ├── database/      SQL schema, transactions
+├── docs/          project documents and diagrams
+├── seed/          demo data description
+├── src/           where the code of each part is
 └── testing/       testing
 ```
 
 Each folder has its own README with what goes there and how to run it.
 
-## Admin panel
+## How to run
+
+Tools: Python 3.9+, Node.js 20+ and npm (for the frontend), Git.
+
+### Admin panel and API (Django)
 
 ```bash
 cd admin-panel
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env          # then put your own DJANGO_SECRET_KEY into .env
 python manage.py migrate
 python manage.py seed_demo
 python manage.py runserver
@@ -43,7 +74,7 @@ Open http://localhost:8000 — test accounts: `admin` / `admin123`, `manager` / 
 Details: [admin-panel/README.md](admin-panel/README.md),
 [architecture & security](admin-panel/docs/architecture-security.md).
 
-## Frontend (Angular)
+### Frontend (Angular)
 
 ```bash
 cd frontend
