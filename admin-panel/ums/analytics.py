@@ -4,6 +4,8 @@ from django.db.models import Avg, Count, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.template.response import TemplateResponse
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy as _
 
 from .dashboard import GPA_BUCKETS
 from .models import MAX_FAILED_COURSES, PASSING_SCORE, Course, Enrollment, User
@@ -13,9 +15,9 @@ GPA_RANGES = {"low": (0, 2.0), "mid": (2.0, 3.0), "high": (3.0, 4.01)}
 
 # Задолженности: сколько курсов студент завалил (итог < 50 после финала)
 DEBT_CHOICES = [
-    ("none", "без долгов"),
-    ("some", f"есть долги (1–{MAX_FAILED_COURSES - 1})"),
-    ("blocked", f"запись закрыта ({MAX_FAILED_COURSES}+)"),
+    ("none", _("без долгов")),
+    ("some", format_lazy(_("есть долги (1–{})"), MAX_FAILED_COURSES - 1)),
+    ("blocked", format_lazy(_("запись закрыта ({}+)"), MAX_FAILED_COURSES)),
 ]
 
 
@@ -171,14 +173,27 @@ def analytics_options(request):
         "majors": sorted(set(students.exclude(major="").values_list("major", flat=True))),
         "years": sorted(set(students.exclude(year_of_study__isnull=True).values_list("year_of_study", flat=True))),
         "courses": [{"value": c.id, "label": c.name} for c in Course.objects.order_by("name")],
-        "gpa": [{"value": "low", "label": "ниже 2.0"}, {"value": "mid", "label": "2.0 – 3.0"},
-                {"value": "high", "label": "3.0 и выше"}],
+        "gpa": [{"value": "low", "label": _("ниже 2.0")}, {"value": "mid", "label": "2.0 – 3.0"},
+                {"value": "high", "label": _("3.0 и выше")}],
         "debt": [{"value": v, "label": l} for v, l in DEBT_CHOICES],
     })
+
+
+def page_texts():
+    """Тексты для JavaScript на странице — переводятся на сервере на язык пользователя."""
+    keys = {
+        "students": _("Студентов"), "avg_gpa": _("Средний GPA"), "enrollments": _("Записей на предметы"),
+        "avg_score": _("Средний балл"), "passed": _("Сдали"), "failed": _("Не сдали"),
+        "in_progress": _("Идёт обучение"), "at_risk": _("В зоне риска (GPA < 2)"), "debtors": _("Должников"),
+        "blocked": _("Запись закрыта (3+ долга)"), "going": _("Идёт"), "no_data": _("Нет данных"),
+        "filter": _("Фильтр"), "all_students": _("Показаны все студенты"), "loading": _("загрузка…"),
+        "load_error": _("ошибка загрузки"), "year": _("курс"),
+    }
+    return {key: str(value) for key, value in keys.items()}
 
 
 def analytics_page(request, admin_site):
     """Страница с фильтрами и графиками; данные она подгружает из analytics_data."""
     check_access(request)
-    context = {**admin_site.each_context(request), "title": "Аналитика"}
+    context = {**admin_site.each_context(request), "title": _("Аналитика"), "texts": page_texts()}
     return TemplateResponse(request, "admin/analytics.html", context)

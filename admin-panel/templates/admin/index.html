@@ -1,4 +1,5 @@
 {% extends "admin/index.html" %}
+{% load i18n %}
 
 {% block coltype %}colM{% endblock %}
 {% block sidebar %}{% endblock %}
@@ -57,11 +58,11 @@
     {% endfor %}
   </div>
 
-  <p class="dash-summary">Средний GPA студентов: <b>{{ avg_gpa|floatformat:2|default:"—" }}</b> · Новостей: <b>{{ news_total }}</b>
-    {% if perms.ums.view_user %} · <a href="{% url 'admin:analytics' %}"><b>Аналитика с фильтрами &rarr;</b></a>{% endif %}</p>
+  <p class="dash-summary">{% translate "Средний GPA студентов" %}: <b>{{ avg_gpa|floatformat:2|default:"—" }}</b> · {% translate "Новостей" %}: <b>{{ news_total }}</b>
+    {% if perms.ums.view_user %} · <a href="{% url 'admin:analytics' %}"><b>{% translate "Аналитика с фильтрами" %} &rarr;</b></a>{% endif %}</p>
 
   <div class="module alerts">
-    <h2>Требует внимания</h2>
+    <h2>{% translate "Требует внимания" %}</h2>
     {% if alerts %}
     <ul>
       {% for text, count, url in alerts %}
@@ -69,51 +70,51 @@
       {% endfor %}
     </ul>
     {% else %}
-    <div class="ok">Всё в порядке — проблем не найдено</div>
+    <div class="ok">{% translate "Всё в порядке — проблем не найдено" %}</div>
     {% endif %}
   </div>
 
   <div class="dash-grid">
     {% if attendance %}
     <div class="module" id="attendance">
-      <h2>Посещаемость</h2>
+      <h2>{% translate "Посещаемость" %}</h2>
       <div>
         <div class="att-total">{{ attendance.total|default:"—" }}{% if attendance.total is not None %}%{% endif %}
-          <small>посещённых пар (опоздание считается как присутствие)</small></div>
+          <small>{% translate "посещённых пар (опоздание считается как присутствие)" %}</small></div>
         {% for name, percent in attendance.by_course %}
         <div class="bar-row"><span class="name" title="{{ name }}">{{ name }}</span>
           <div class="bar-track"><div class="bar-fill{% if percent < attendance.low_limit %} low{% endif %}" style="width:{{ percent }}%"></div></div>
           <span class="val">{{ percent }}%</span></div>
-        {% empty %}Отметок пока нет{% endfor %}
+        {% empty %}{% translate "Отметок пока нет" %}{% endfor %}
       </div>
     </div>
 
     <div class="module">
-      <h2>Посещаемость ниже {{ attendance.low_limit }}%</h2>
+      <h2>{% blocktranslate with limit=attendance.low_limit %}Посещаемость ниже {{ limit }}{% endblocktranslate %}%</h2>
       <table class="dash-list" style="width:100%">
         {% for s in attendance.low %}
         <tr><td><a href="{% url 'admin:ums_user_change' s.id %}">{{ s.name }}</a></td>
-            <td style="white-space:nowrap">пропусков: {{ s.missed }}</td>
+            <td style="white-space:nowrap">{% translate "пропусков" %}: {{ s.missed }}</td>
             <td style="text-align:right"><b style="color:#ba2121">{{ s.percent }}%</b></td></tr>
-        {% empty %}<tr><td>Таких студентов нет</td></tr>{% endfor %}
-        <tr><td colspan="3"><a href="{% url 'admin:ums_attendance_changelist' %}?status__exact=ABSENT">Все пропуски &rarr;</a></td></tr>
+        {% empty %}<tr><td>{% translate "Таких студентов нет" %}</td></tr>{% endfor %}
+        <tr><td colspan="3"><a href="{% url 'admin:ums_attendance_changelist' %}?status__exact=ABSENT">{% translate "Все пропуски" %} &rarr;</a></td></tr>
       </table>
     </div>
     {% endif %}
 
     <div class="module">
-      <h2>Студенты по специальностям</h2>
+      <h2>{% translate "Студенты по специальностям" %}</h2>
       <div>
         {% for label, value, width in majors %}
         <div class="bar-row"><span class="name">{{ label }}</span>
           <div class="bar-track"><div class="bar-fill" style="width:{{ width }}%"></div></div>
           <span class="val">{{ value }}</span></div>
-        {% empty %}Нет данных{% endfor %}
+        {% empty %}{% translate "Нет данных" %}{% endfor %}
       </div>
     </div>
 
     <div class="module">
-      <h2>Распределение GPA</h2>
+      <h2>{% translate "Распределение GPA" %}</h2>
       <div>
         {% for label, value, width in gpa_chart %}
         <div class="bar-row"><span class="name">{{ label }}</span>
@@ -124,21 +125,21 @@
     </div>
 
     <div class="module">
-      <h2>Заполненность курсов</h2>
+      <h2>{% translate "Заполненность курсов" %}</h2>
       <div>
         {% for name, count, capacity, percent in course_fill %}
         <div class="bar-row"><span class="name" title="{{ name }}">{{ name }}</span>
           <div class="bar-track"><div class="bar-fill{% if percent >= 100 %} full{% endif %}" style="width:{{ percent }}%"></div></div>
           <span class="val">{{ count }}/{{ capacity }}</span></div>
-        {% empty %}Курсов нет{% endfor %}
+        {% empty %}{% translate "Курсов нет" %}{% endfor %}
       </div>
     </div>
 
     <div class="module">
-      <h2>Активность за неделю</h2>
+      <h2>{% translate "Активность за неделю" %}</h2>
       <div class="columns">
         {% for day, value, height in activity %}
-        <div class="column" title="{{ value }} действий">
+        <div class="column" title="{{ value }} {% translate "действий" %}">
           <span>{{ value }}</span>
           <div class="stick" style="height:{{ height }}%"></div>
           <span class="day">{{ day }}</span>
@@ -148,23 +149,23 @@
     </div>
 
     <div class="module">
-      <h2>Заявки на рассмотрении</h2>
+      <h2>{% translate "Заявки на рассмотрении" %}</h2>
       <table class="dash-list" style="width:100%">
         {% for req in pending_requests %}
         <tr><td style="white-space:nowrap">{{ req.created_at|date:"d.m" }}</td>
             <td><a href="{% url 'admin:ums_request_change' req.pk %}">{{ req.content|truncatechars:34 }}</a></td></tr>
-        {% empty %}<tr><td>Новых заявок нет</td></tr>{% endfor %}
+        {% empty %}<tr><td>{% translate "Новых заявок нет" %}</td></tr>{% endfor %}
       </table>
     </div>
 
     {% if recent_logs is not None %}
     <div class="module">
-      <h2>Журнал действий</h2>
+      <h2>{% translate "Журнал действий" %}</h2>
       <table class="dash-list" style="width:100%">
         {% for l in recent_logs %}
         <tr><td style="white-space:nowrap">{{ l.timestamp|date:"d.m H:i" }}</td><td>{{ l.action|truncatechars:40 }}</td></tr>
-        {% empty %}<tr><td>Журнал пуст</td></tr>{% endfor %}
-        <tr><td colspan="2"><a href="{% url 'admin:ums_logrecord_changelist' %}">Весь журнал &rarr;</a></td></tr>
+        {% empty %}<tr><td>{% translate "Журнал пуст" %}</td></tr>{% endfor %}
+        <tr><td colspan="2"><a href="{% url 'admin:ums_logrecord_changelist' %}">{% translate "Весь журнал" %} &rarr;</a></td></tr>
       </table>
     </div>
     {% endif %}

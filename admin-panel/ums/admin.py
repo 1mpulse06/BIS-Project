@@ -8,6 +8,7 @@ from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
 
 from .analytics import DEBT_CHOICES, filter_by_debt, with_total
 from .models import (
@@ -32,7 +33,7 @@ def log(request, action):
     LogRecord.objects.create(user=request.user, action=action)
 
 
-@admin.action(description="Экспорт выбранных в CSV")
+@admin.action(description=_("Экспорт выбранных в CSV"))
 def export_csv(modeladmin, request, queryset):
     """Выгружает выбранные строки любой таблицы в CSV (открывается в Excel)."""
     meta = queryset.model._meta
@@ -64,7 +65,7 @@ class GpaFilter(admin.SimpleListFilter):
     RANGES = {"low": (0, 2), "mid": (2, 3), "high": (3, 4.01)}
 
     def lookups(self, request, model_admin):
-        return [("low", "ниже 2.0"), ("mid", "2.0 – 3.0"), ("high", "3.0 и выше")]
+        return [("low", _("ниже 2.0")), ("mid", "2.0 – 3.0"), ("high", _("3.0 и выше"))]
 
     def queryset(self, request, queryset):
         if self.value() in self.RANGES:
@@ -74,11 +75,11 @@ class GpaFilter(admin.SimpleListFilter):
 
 
 class HasTeacherFilter(admin.SimpleListFilter):
-    title = "преподаватель"
+    title = _("преподаватель")
     parameter_name = "has_teacher"
 
     def lookups(self, request, model_admin):
-        return [("yes", "назначен"), ("no", "без преподавателя")]
+        return [("yes", _("назначен")), ("no", _("без преподавателя"))]
 
     def queryset(self, request, queryset):
         if self.value() == "yes":
@@ -89,11 +90,11 @@ class HasTeacherFilter(admin.SimpleListFilter):
 
 
 class FreePlacesFilter(admin.SimpleListFilter):
-    title = "места"
+    title = _("места")
     parameter_name = "places"
 
     def lookups(self, request, model_admin):
-        return [("free", "есть свободные"), ("full", "заполнен")]
+        return [("free", _("есть свободные")), ("full", _("заполнен"))]
 
     def queryset(self, request, queryset):
         if self.value() == "free":
@@ -104,11 +105,11 @@ class FreePlacesFilter(admin.SimpleListFilter):
 
 
 class EnrollmentStatusFilter(admin.SimpleListFilter):
-    title = "результат"
+    title = _("результат")
     parameter_name = "result"
 
     def lookups(self, request, model_admin):
-        return [("passed", "сдал"), ("failed", "не сдал"), ("progress", "идёт обучение")]
+        return [("passed", _("сдал")), ("failed", _("не сдал")), ("progress", _("идёт обучение"))]
 
     def queryset(self, request, queryset):
         if self.value() == "progress":
@@ -122,11 +123,11 @@ class EnrollmentStatusFilter(admin.SimpleListFilter):
 
 
 class CreditsLoadFilter(admin.SimpleListFilter):
-    title = "загрузка (кредиты)"
+    title = _("загрузка (кредиты)")
     parameter_name = "load"
 
     def lookups(self, request, model_admin):
-        return [("none", "не записан"), ("partial", "до 15"), ("full", "15–21")]
+        return [("none", _("не записан")), ("partial", _("до 15")), ("full", "15–21")]
 
     def queryset(self, request, queryset):
         if not self.value():
@@ -141,7 +142,7 @@ class CreditsLoadFilter(admin.SimpleListFilter):
 
 class DebtFilter(admin.SimpleListFilter):
     """Студенты по числу заваленных курсов; 3+ — регистрация на новые курсы закрыта."""
-    title = "задолженности"
+    title = _("задолженности")
     parameter_name = "debt"
 
     def lookups(self, request, model_admin):
@@ -158,7 +159,7 @@ class LoggedAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
-        verb = "Изменено" if change else "Создано"
+        verb = "Изменено" if change else "Создано"  # журнал хранится на одном языке
         log(request, f"{verb}: {obj._meta.verbose_name} «{obj}»")
 
     def delete_model(self, request, obj):
@@ -176,12 +177,12 @@ class LoggedAdmin(admin.ModelAdmin):
 class StudentEnrollmentInline(admin.TabularInline):
     model = Enrollment
     extra = 0
-    verbose_name_plural = "Курсы студента"
+    verbose_name_plural = _("Курсы студента")
     fields = ("course", "attestation1", "attestation2", "final_exam", "total_score")
     readonly_fields = ("total_score",)
     autocomplete_fields = ("course",)
 
-    @admin.display(description="Итого")
+    @admin.display(description=_("Итого"))
     def total_score(self, obj):
         return obj.total if obj.pk and obj.total is not None else "—"
 
@@ -195,12 +196,12 @@ class UserAdmin(LoggedAdmin, BaseUserAdmin):
     readonly_fields = ("credits_info",)
 
     fieldsets = BaseUserAdmin.fieldsets + (
-        ("Данные университета", {"fields": ("role", "school")}),
-        ("Студент", {"fields": ("major", "year_of_study", "gpa", "credits_info"), "classes": ("collapse",)}),
-        ("Преподаватель", {"fields": ("title", "h_index"), "classes": ("collapse",)}),
+        (_("Данные университета"), {"fields": ("role", "school")}),
+        (_("Студент"), {"fields": ("major", "year_of_study", "gpa", "credits_info"), "classes": ("collapse",)}),
+        (_("Преподаватель"), {"fields": ("title", "h_index"), "classes": ("collapse",)}),
     )
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
-        ("Данные университета", {"fields": ("first_name", "last_name", "email", "role", "school")}),
+        (_("Данные университета"), {"fields": ("first_name", "last_name", "email", "role", "school")}),
     )
 
     def get_inlines(self, request, obj):
@@ -208,48 +209,49 @@ class UserAdmin(LoggedAdmin, BaseUserAdmin):
             return [StudentEnrollmentInline]
         return []
 
-    @admin.display(description="Кредиты / заваленные курсы")
+    @admin.display(description=_("Кредиты / заваленные курсы"))
     def credits_info(self, obj):
         if not obj.pk or obj.role != User.Role.STUDENT:
             return "—"
-        return f"{obj.registered_credits} из {MAX_CREDITS} кредитов, заваленных курсов: {obj.failed_courses}"
+        return _("{have} из {limit} кредитов, заваленных курсов: {failed}").format(
+            have=obj.registered_credits, limit=MAX_CREDITS, failed=obj.failed_courses)
 
     ROLE_COLORS = {"ADMIN": "#dc3545", "MANAGER": "#fd7e14", "TEACHER": "#0d6efd", "STUDENT": "#198754"}
 
-    @admin.display(description="ФИО", ordering="last_name")
+    @admin.display(description=_("ФИО"), ordering="last_name")
     def full_name(self, obj):
         return obj.get_full_name() or "—"
 
-    @admin.display(description="Роль", ordering="role")
+    @admin.display(description=_("Роль"), ordering="role")
     def role_badge(self, obj):
         return format_html(
             '<span style="background:{};color:#fff;padding:2px 8px;border-radius:10px;font-size:12px">{}</span>',
             self.ROLE_COLORS.get(obj.role, "#6c757d"), obj.get_role_display(),
         )
 
-    @admin.action(description="Заблокировать выбранных", permissions=["change"])
+    @admin.action(description=_("Заблокировать выбранных"), permissions=["change"])
     def block_users(self, request, queryset):
         queryset = queryset.exclude(pk=request.user.pk)  # себя заблокировать нельзя
         for user in queryset:
             log(request, f"Заблокирован пользователь «{user}»")
         count = queryset.update(is_active=False)
-        self.message_user(request, f"Заблокировано: {count}", messages.WARNING)
+        self.message_user(request, _("Заблокировано: {}").format(count), messages.WARNING)
 
-    @admin.action(description="Разблокировать выбранных", permissions=["change"])
+    @admin.action(description=_("Разблокировать выбранных"), permissions=["change"])
     def unblock_users(self, request, queryset):
         for user in queryset:
             log(request, f"Разблокирован пользователь «{user}»")
         count = queryset.update(is_active=True)
-        self.message_user(request, f"Разблокировано: {count}")
+        self.message_user(request, _("Разблокировано: {}").format(count))
 
-    @admin.action(description="Сбросить пароль (временный)", permissions=["change"])
+    @admin.action(description=_("Сбросить пароль (временный)"), permissions=["change"])
     def reset_password(self, request, queryset):
         for user in queryset:
             temp = secrets.token_urlsafe(6)
             user.set_password(temp)
             user.save()
             log(request, f"Сброшен пароль пользователя «{user}»")
-            self.message_user(request, f"{user.username}: временный пароль {temp}", messages.WARNING)
+            self.message_user(request, _("{user}: временный пароль {password}").format(user=user.username, password=temp), messages.WARNING)
 
 
 # ─── Курсы и записи ──────────────────────────────────────
@@ -261,7 +263,7 @@ class EnrollmentInline(admin.TabularInline):
     readonly_fields = ("total_score",)
     autocomplete_fields = ("student",)
 
-    @admin.display(description="Итого")
+    @admin.display(description=_("Итого"))
     def total_score(self, obj):
         return obj.total if obj.pk else "—"
 
@@ -277,17 +279,17 @@ class CourseAdmin(LoggedAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(n_students=Count("enrollments", distinct=True))
 
-    @admin.display(description="Студентов", ordering="n_students")
+    @admin.display(description=_("Студентов"), ordering="n_students")
     def students_count(self, obj):
         return obj.n_students
 
-    @admin.display(description="Свободно мест")
+    @admin.display(description=_("Свободно мест"))
     def places(self, obj):
         free = obj.capacity - obj.n_students
         color = "#dc3545" if free <= 0 else "#198754"
         return format_html('<b style="color:{}">{} / {}</b>', color, free, obj.capacity)
 
-    @admin.display(description="Преподаватели")
+    @admin.display(description=_("Преподаватели"))
     def teachers(self, obj):
         return ", ".join(t.get_full_name() for t in obj.instructors.all()) or "—"
 
@@ -299,16 +301,16 @@ class EnrollmentAdmin(LoggedAdmin):
     search_fields = ("student__username", "student__last_name", "course__name")
     autocomplete_fields = ("student", "course")
 
-    @admin.display(description="Итого")
+    @admin.display(description=_("Итого"))
     def total_score(self, obj):
         return obj.total if obj.total is not None else "—"
 
-    @admin.display(description="Статус")
+    @admin.display(description=_("Статус"))
     def status(self, obj):
         if obj.final_exam is None:
-            return "Идёт"
-        return format_html('<b style="color:#dc3545">Не сдал</b>') if obj.is_failed else \
-            format_html('<b style="color:#198754">Сдал</b>')
+            return _("Идёт")
+        return format_html(_('<b style="color:#dc3545">Не сдал</b>')) if obj.is_failed else \
+            format_html(_('<b style="color:#198754">Сдал</b>'))
 
 
 # ─── Заявки, новости, сообщения ─────────────────────────
@@ -324,11 +326,11 @@ class RequestAdmin(LoggedAdmin):
 
     STATUS_COLORS = {"PENDING": "#6c757d", "APPROVED": "#198754", "REJECTED": "#dc3545"}
 
-    @admin.display(description="Заявка")
+    @admin.display(description=_("Заявка"))
     def short_content(self, obj):
         return obj.content[:60]
 
-    @admin.display(description="Статус", ordering="status")
+    @admin.display(description=_("Статус"), ordering="status")
     def status_badge(self, obj):
         return format_html(
             '<span style="background:{};color:#fff;padding:2px 8px;border-radius:10px;font-size:12px">{}</span>',
@@ -343,13 +345,13 @@ class RequestAdmin(LoggedAdmin):
             Message.objects.create(sender=request.user, receiver=req.sender,
                                    text=f"Ваша заявка {label}: «{req.content[:100]}»")
         count = queryset.update(status=status, reviewed_by=request.user)
-        self.message_user(request, f"{label.capitalize()}: {count}")
+        self.message_user(request, _("Рассмотрено заявок: {}").format(count))
 
-    @admin.action(description="Одобрить выбранные заявки", permissions=["change"])
+    @admin.action(description=_("Одобрить выбранные заявки"), permissions=["change"])
     def approve(self, request, queryset):
-        self._review(request, queryset, Request.Status.APPROVED, "одобрена")
+        self._review(request, queryset, Request.Status.APPROVED, "одобрена")  # журнал и сообщение студенту — на русском
 
-    @admin.action(description="Отклонить выбранные заявки", permissions=["change"])
+    @admin.action(description=_("Отклонить выбранные заявки"), permissions=["change"])
     def reject(self, request, queryset):
         self._review(request, queryset, Request.Status.REJECTED, "отклонена")
 
@@ -374,7 +376,7 @@ class MessageAdmin(LoggedAdmin):
     search_fields = ("text", "sender__username", "receiver__username")
     list_filter = ("sent_at",)
 
-    @admin.display(description="Текст")
+    @admin.display(description=_("Текст"))
     def short_text(self, obj):
         return obj.text[:60]
 
@@ -417,7 +419,7 @@ class LibraryBookAdmin(LoggedAdmin):
     list_display = ("title", "author", "isbn", "copies", "available_now")
     search_fields = ("title", "author", "isbn")
 
-    @admin.display(description="Свободно")
+    @admin.display(description=_("Свободно"))
     def available_now(self, obj):
         return obj.available
 

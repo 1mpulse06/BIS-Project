@@ -1,0 +1,602 @@
+# English translation of the UMS admin panel. Source strings are Russian.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Роль"
+msgstr "Role"
+
+msgid "Школа"
+msgstr "School"
+
+msgid "Специальность"
+msgstr "Major"
+
+msgid "Должность"
+msgstr "Position"
+
+msgid "Пользователь"
+msgstr "User"
+
+msgid "Пользователи"
+msgstr "Users"
+
+msgid "Название"
+msgstr "Name"
+
+msgid "Код"
+msgstr "Code"
+
+msgid "Кредиты"
+msgstr "Credits"
+
+msgid "Для специальности"
+msgstr "For major"
+
+msgid "Для курса (0 = любой)"
+msgstr "For year (0 = any)"
+
+msgid "Мест"
+msgstr "Places"
+
+msgid "Создан"
+msgstr "Created"
+
+msgid "Курс"
+msgstr "Course"
+
+msgid "Курсы"
+msgstr "Courses"
+
+msgid "Аттестация 1 (из 30)"
+msgstr "Attestation 1 (of 30)"
+
+msgid "Аттестация 2 (из 30)"
+msgstr "Attestation 2 (of 30)"
+
+msgid "Финал (из 40)"
+msgstr "Final exam (of 40)"
+
+msgid "Дата записи"
+msgstr "Enrolled on"
+
+msgid "Запись на курс"
+msgstr "Enrollment"
+
+msgid "Записи на курсы"
+msgstr "Enrollments"
+
+msgid "Текст заявки"
+msgstr "Request text"
+
+msgid "Статус"
+msgstr "Status"
+
+msgid "Создана"
+msgstr "Created"
+
+msgid "Заявка"
+msgstr "Request"
+
+msgid "Заявки"
+msgstr "Requests"
+
+msgid "Заголовок"
+msgstr "Title"
+
+msgid "Текст"
+msgstr "Text"
+
+msgid "Опубликована"
+msgstr "Published"
+
+msgid "Дата"
+msgstr "Date"
+
+msgid "Новость"
+msgstr "News item"
+
+msgid "Новости"
+msgstr "News"
+
+msgid "Отправлено"
+msgstr "Sent"
+
+msgid "Сообщение"
+msgstr "Message"
+
+msgid "Сообщения"
+msgstr "Messages"
+
+msgid "Действие"
+msgstr "Action"
+
+msgid "Время"
+msgstr "Time"
+
+msgid "Запись журнала"
+msgstr "Log record"
+
+msgid "Журнал действий"
+msgstr "Action log"
+
+msgid "Тип"
+msgstr "Type"
+
+msgid "День недели (1 = понедельник)"
+msgstr "Day of week (1 = Monday)"
+
+msgid "Начало"
+msgstr "Start"
+
+msgid "Конец"
+msgstr "End"
+
+msgid "Аудитория"
+msgstr "Room"
+
+msgid "Пара"
+msgstr "Class"
+
+msgid "Расписание"
+msgstr "Schedule"
+
+msgid "Посещаемость"
+msgstr "Attendance"
+
+msgid "Автор"
+msgstr "Author"
+
+msgid "Экземпляров"
+msgstr "Copies"
+
+msgid "Книга"
+msgstr "Book"
+
+msgid "Библиотека"
+msgstr "Library"
+
+msgid "Выдана"
+msgstr "Borrowed"
+
+msgid "Вернуть до"
+msgstr "Due"
+
+msgid "Возвращена"
+msgstr "Returned"
+
+msgid "Выдача книги"
+msgstr "Book loan"
+
+msgid "Выдачи книг"
+msgstr "Book loans"
+
+msgid "Задача"
+msgstr "Task"
+
+msgid "Срок"
+msgstr "Due date"
+
+msgid "Приоритет"
+msgstr "Priority"
+
+msgid "Выполнена"
+msgstr "Done"
+
+msgid "Список дел"
+msgstr "To-do list"
+
+msgid "Администратор"
+msgstr "Administrator"
+
+msgid "Менеджер"
+msgstr "Manager"
+
+msgid "Преподаватель"
+msgstr "Teacher"
+
+msgid "Студент"
+msgstr "Student"
+
+msgid "Преподаватели"
+msgstr "Teachers"
+
+msgid "На рассмотрении"
+msgstr "Pending"
+
+msgid "Одобрена"
+msgstr "Approved"
+
+msgid "Отклонена"
+msgstr "Rejected"
+
+msgid "Отправитель"
+msgstr "Sender"
+
+msgid "Рассмотрел"
+msgstr "Reviewed by"
+
+msgid "От кого"
+msgstr "From"
+
+msgid "Кому"
+msgstr "To"
+
+msgid "Лекция"
+msgstr "Lecture"
+
+msgid "Практика"
+msgstr "Practice"
+
+msgid "Лабораторная"
+msgstr "Lab"
+
+msgid "Присутствовал"
+msgstr "Present"
+
+msgid "Отсутствовал"
+msgstr "Absent"
+
+msgid "Опоздал"
+msgstr "Late"
+
+msgid "Читатель"
+msgstr "Reader"
+
+msgid "Высокий"
+msgstr "High"
+
+msgid "Средний"
+msgstr "Medium"
+
+msgid "Низкий"
+msgstr "Low"
+
+msgid "{name} ({credits} кр.)"
+msgstr "{name} ({credits} cr.)"
+
+msgid "Записать на курс можно только студента."
+msgstr "Only students can be enrolled in a course."
+
+msgid "На курсе нет свободных мест."
+msgstr "The course has no free places."
+
+msgid "{title} ({available} из {copies})"
+msgstr "{title} ({available} of {copies})"
+
+msgid "Превышен лимит {limit} кредитов: уже {have}, курс добавит {add}."
+msgstr "Credit limit of {limit} exceeded: already {have}, the course adds {add}."
+
+msgid "У студента {n}+ заваленных курса — регистрация закрыта."
+msgstr "The student has {n}+ failed courses — registration is closed."
+
+msgid "Максимум {limit} баллов."
+msgstr "Maximum {limit} points."
+
+msgid "преподаватель"
+msgstr "teacher"
+
+msgid "места"
+msgstr "places"
+
+msgid "результат"
+msgstr "result"
+
+msgid "загрузка (кредиты)"
+msgstr "load (credits)"
+
+msgid "задолженности"
+msgstr "debts"
+
+msgid "Курсы студента"
+msgstr "Student's courses"
+
+msgid "Экспорт выбранных в CSV"
+msgstr "Export selected to CSV"
+
+msgid "Итого"
+msgstr "Total"
+
+msgid "Кредиты / заваленные курсы"
+msgstr "Credits / failed courses"
+
+msgid "ФИО"
+msgstr "Full name"
+
+msgid "Заблокировать выбранных"
+msgstr "Block selected"
+
+msgid "Разблокировать выбранных"
+msgstr "Unblock selected"
+
+msgid "Сбросить пароль (временный)"
+msgstr "Reset password (temporary)"
+
+msgid "Студентов"
+msgstr "Students"
+
+msgid "Свободно мест"
+msgstr "Free places"
+
+msgid "Идёт"
+msgstr "In progress"
+
+msgid "Одобрить выбранные заявки"
+msgstr "Approve selected requests"
+
+msgid "Отклонить выбранные заявки"
+msgstr "Reject selected requests"
+
+msgid "Свободно"
+msgstr "Available"
+
+msgid "ниже 2.0"
+msgstr "below 2.0"
+
+msgid "3.0 и выше"
+msgstr "3.0 and above"
+
+msgid "назначен"
+msgstr "assigned"
+
+msgid "без преподавателя"
+msgstr "without teacher"
+
+msgid "есть свободные"
+msgstr "has free places"
+
+msgid "заполнен"
+msgstr "full"
+
+msgid "сдал"
+msgstr "passed"
+
+msgid "не сдал"
+msgstr "failed"
+
+msgid "идёт обучение"
+msgstr "in progress"
+
+msgid "не записан"
+msgstr "not enrolled"
+
+msgid "до 15"
+msgstr "up to 15"
+
+msgid "Данные университета"
+msgstr "University data"
+
+msgid "{have} из {limit} кредитов, заваленных курсов: {failed}"
+msgstr "{have} of {limit} credits, failed courses: {failed}"
+
+msgid "<b style=\"color:#dc3545\">Не сдал</b>"
+msgstr "<b style=\"color:#dc3545\">Failed</b>"
+
+msgid "<b style=\"color:#198754\">Сдал</b>"
+msgstr "<b style=\"color:#198754\">Passed</b>"
+
+msgid "Заблокировано: {}"
+msgstr "Blocked: {}"
+
+msgid "Разблокировано: {}"
+msgstr "Unblocked: {}"
+
+msgid "Рассмотрено заявок: {}"
+msgstr "Requests reviewed: {}"
+
+msgid "{user}: временный пароль {password}"
+msgstr "{user}: temporary password {password}"
+
+msgid "Курсы без преподавателя"
+msgstr "Courses without a teacher"
+
+msgid "Курсы без свободных мест"
+msgstr "Courses with no free places"
+
+msgid "Студенты с закрытой записью (3+ долга)"
+msgstr "Students with registration closed (3+ debts)"
+
+msgid "Просроченные книги в библиотеке"
+msgstr "Overdue library books"
+
+msgid "Преподавателей"
+msgstr "Teachers"
+
+msgid "Курсов"
+msgstr "Courses"
+
+msgid "Записей на курсы"
+msgstr "Enrollments"
+
+msgid "Заявок ждут решения"
+msgstr "Requests pending"
+
+msgid "Заблокировано"
+msgstr "Blocked"
+
+msgid "Студенты с посещаемостью ниже {}%"
+msgstr "Students with attendance below {}%"
+
+msgid "Заявки ждут решения больше {} дней"
+msgstr "Requests pending for more than {} days"
+
+msgid "без долгов"
+msgstr "no debts"
+
+msgid "Средний GPA"
+msgstr "Average GPA"
+
+msgid "Записей на предметы"
+msgstr "Enrollments"
+
+msgid "Средний балл"
+msgstr "Average score"
+
+msgid "Сдали"
+msgstr "Passed"
+
+msgid "Не сдали"
+msgstr "Failed"
+
+msgid "Идёт обучение"
+msgstr "In progress"
+
+msgid "В зоне риска (GPA < 2)"
+msgstr "At risk (GPA < 2)"
+
+msgid "Должников"
+msgstr "With debts"
+
+msgid "Запись закрыта (3+ долга)"
+msgstr "Registration closed (3+ debts)"
+
+msgid "Нет данных"
+msgstr "No data"
+
+msgid "Фильтр"
+msgstr "Filter"
+
+msgid "Показаны все студенты"
+msgstr "Showing all students"
+
+msgid "загрузка…"
+msgstr "loading…"
+
+msgid "ошибка загрузки"
+msgstr "loading error"
+
+msgid "курс"
+msgstr "year"
+
+msgid "Аналитика"
+msgstr "Analytics"
+
+msgid "есть долги (1–{})"
+msgstr "has debts (1–{})"
+
+msgid "запись закрыта ({}+)"
+msgstr "registration closed ({}+)"
+
+msgid "Панель управления"
+msgstr "Dashboard"
+
+msgid "Аналитика студентов"
+msgstr "Student analytics"
+
+msgid "Задолженности"
+msgstr "Debts"
+
+msgid "Зона риска (GPA ниже 2.0)"
+msgstr "At risk (GPA below 2.0)"
+
+msgid "Отличники (GPA 3.0+)"
+msgstr "Top students (GPA 3.0+)"
+
+msgid "Университет"
+msgstr "University"
+
+msgid "Средний GPA студентов"
+msgstr "Average student GPA"
+
+msgid "Новостей"
+msgstr "News"
+
+msgid "Аналитика с фильтрами"
+msgstr "Analytics with filters"
+
+msgid "Требует внимания"
+msgstr "Needs attention"
+
+msgid "Всё в порядке — проблем не найдено"
+msgstr "All good — no problems found"
+
+msgid "посещённых пар (опоздание считается как присутствие)"
+msgstr "of classes attended (late counts as present)"
+
+msgid "Отметок пока нет"
+msgstr "No marks yet"
+
+msgid "пропусков"
+msgstr "missed"
+
+msgid "Таких студентов нет"
+msgstr "No such students"
+
+msgid "Все пропуски"
+msgstr "All absences"
+
+msgid "Студенты по специальностям"
+msgstr "Students by major"
+
+msgid "Распределение GPA"
+msgstr "GPA distribution"
+
+msgid "Заполненность курсов"
+msgstr "Course fill"
+
+msgid "Курсов нет"
+msgstr "No courses"
+
+msgid "Активность за неделю"
+msgstr "Activity this week"
+
+msgid "действий"
+msgstr "actions"
+
+msgid "Заявки на рассмотрении"
+msgstr "Pending requests"
+
+msgid "Новых заявок нет"
+msgstr "No new requests"
+
+msgid "Журнал пуст"
+msgstr "Log is empty"
+
+msgid "Весь журнал"
+msgstr "Full log"
+
+#, python-format
+msgid "Посещаемость ниже %(limit)s"
+msgstr "Attendance below %(limit)s"
+
+msgid "Все"
+msgstr "All"
+
+msgid "Курс обучения"
+msgstr "Year of study"
+
+msgid "Предмет"
+msgstr "Subject"
+
+msgid "Любой"
+msgstr "Any"
+
+msgid "Сбросить"
+msgstr "Reset"
+
+msgid "Открыть список студентов"
+msgstr "Open student list"
+
+msgid "Итоги по оценкам"
+msgstr "Grade results"
+
+msgid "По специальностям"
+msgstr "By major"
+
+msgid "По школам"
+msgstr "By school"
+
+msgid "По курсам обучения"
+msgstr "By year of study"
+
+msgid "Предметы"
+msgstr "Subjects"
+
+msgid "Лучшие студенты (топ-10 по GPA)"
+msgstr "Top students (top 10 by GPA)"
+
+msgctxt "year of study"
+msgid "Курс"
+msgstr "Year"

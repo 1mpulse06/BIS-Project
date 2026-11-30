@@ -1,11 +1,12 @@
 from django.contrib import admin
 from django.urls import path, reverse
+from django.utils.translation import gettext_lazy as _
 
 
 class UmsAdminSite(admin.AdminSite):
     site_header = "University Management System"
     site_title = "UMS Admin"
-    index_title = "Панель управления"
+    index_title = _("Панель управления")
 
     def index(self, request, extra_context=None):
         from .dashboard import build_context  # импорт здесь: модели ещё не загружены при старте
@@ -25,14 +26,14 @@ class UmsAdminSite(admin.AdminSite):
     def analytics_section():
         url = reverse("admin:analytics")
         links = [
-            ("Аналитика студентов", url),
-            ("Задолженности", url + "?debt=some"),
-            ("Запись закрыта (3+ долга)", url + "?debt=blocked"),
-            ("Зона риска (GPA ниже 2.0)", url + "?gpa=low"),
-            ("Отличники (GPA 3.0+)", url + "?gpa=high"),
+            (_("Аналитика студентов"), url),
+            (_("Задолженности"), url + "?debt=some"),
+            (_("Запись закрыта (3+ долга)"), url + "?debt=blocked"),
+            (_("Зона риска (GPA ниже 2.0)"), url + "?gpa=low"),
+            (_("Отличники (GPA 3.0+)"), url + "?gpa=high"),
         ]
         return {
-            "name": "Аналитика",
+            "name": _("Аналитика"),
             "app_label": "analytics",
             "app_url": url,
             "has_module_perms": True,

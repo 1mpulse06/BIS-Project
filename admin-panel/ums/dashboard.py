@@ -4,6 +4,7 @@ from django.db.models import Avg, Count, F, Q
 from django.db.models.functions import TruncDate
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .models import Attendance, Course, Enrollment, LibraryLoan, LogRecord, News, Request, User
 
@@ -31,18 +32,18 @@ def alerts(user):
 
     checks = [
         # (право, текст, количество, ссылка на отфильтрованный список)
-        ("ums.view_course", "Курсы без преподавателя", Course.objects.filter(instructors__isnull=True).count(),
+        ("ums.view_course", _("Курсы без преподавателя"), Course.objects.filter(instructors__isnull=True).count(),
          reverse("admin:ums_course_changelist") + "?has_teacher=no"),
-        ("ums.view_course", "Курсы без свободных мест", courses.filter(n__gte=F("capacity")).count(),
+        ("ums.view_course", _("Курсы без свободных мест"), courses.filter(n__gte=F("capacity")).count(),
          reverse("admin:ums_course_changelist") + "?places=full"),
-        ("ums.view_user", "Студенты с закрытой записью (3+ долга)", debt_groups(students)["blocked"],
+        ("ums.view_user", _("Студенты с закрытой записью (3+ долга)"), debt_groups(students)["blocked"],
          reverse("admin:ums_user_changelist") + "?debt=blocked"),
-        ("ums.view_attendance", f"Студенты с посещаемостью ниже {LOW_ATTENDANCE}%", len(low_attendance()),
+        ("ums.view_attendance", _("Студенты с посещаемостью ниже {}%").format(LOW_ATTENDANCE), len(low_attendance()),
          "#attendance"),
-        ("ums.view_request", f"Заявки ждут решения больше {REQUEST_WAIT_DAYS} дней",
+        ("ums.view_request", _("Заявки ждут решения больше {} дней").format(REQUEST_WAIT_DAYS),
          Request.objects.filter(status=Request.Status.PENDING, created_at__date__lt=waiting_day).count(),
          reverse("admin:ums_request_changelist") + f"?status__exact=PENDING&created_at__date__lt={waiting_day:%Y-%m-%d}"),
-        ("ums.view_libraryloan", "Просроченные книги в библиотеке",
+        ("ums.view_libraryloan", _("Просроченные книги в библиотеке"),
          LibraryLoan.objects.filter(returned_at__isnull=True, due_at__lt=today).count(),
          reverse("admin:ums_libraryloan_changelist") + f"?returned_at__isnull=True&due_at__lt={today:%Y-%m-%d}"),
     ]
@@ -108,14 +109,14 @@ def build_context(user):
 
     return {
         "cards": [
-            ("Студентов", students.count(), "ums_user_changelist", "?role__exact=STUDENT", "blue"),
-            ("Преподавателей", User.objects.filter(role=User.Role.TEACHER).count(), "ums_user_changelist",
+            (_("Студентов"), students.count(), "ums_user_changelist", "?role__exact=STUDENT", "blue"),
+            (_("Преподавателей"), User.objects.filter(role=User.Role.TEACHER).count(), "ums_user_changelist",
              "?role__exact=TEACHER", "teal"),
-            ("Курсов", courses.count(), "ums_course_changelist", "", "green"),
-            ("Записей на курсы", Enrollment.objects.count(), "ums_enrollment_changelist", "", "purple"),
-            ("Заявок ждут решения", Request.objects.filter(status=Request.Status.PENDING).count(),
+            (_("Курсов"), courses.count(), "ums_course_changelist", "", "green"),
+            (_("Записей на курсы"), Enrollment.objects.count(), "ums_enrollment_changelist", "", "purple"),
+            (_("Заявок ждут решения"), Request.objects.filter(status=Request.Status.PENDING).count(),
              "ums_request_changelist", "?status__exact=PENDING", "orange"),
-            ("Заблокировано", User.objects.filter(is_active=False).count(), "ums_user_changelist",
+            (_("Заблокировано"), User.objects.filter(is_active=False).count(), "ums_user_changelist",
              "?is_active__exact=0", "red"),
         ],
         "avg_gpa": students.aggregate(v=Avg("gpa"))["v"],

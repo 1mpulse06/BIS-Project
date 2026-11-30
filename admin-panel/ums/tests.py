@@ -141,6 +141,16 @@ class AdminFeatureTests(TestCase):
         self.assertContains(response, "Посещаемость")
         self.assertNotIn("Просроченные книги в библиотеке", [t for t, _, _ in response.context["alerts"]])
 
+    def test_language_switch(self):
+        self.client.login(username="admin", password="admin123")
+        self.assertContains(self.client.get("/admin/"), "Требует внимания")  # по умолчанию русский
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/admin/"})
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Needs attention")
+        self.assertContains(self.client.get("/admin/analytics/"), "Top students (top 10 by GPA)")
+        self.client.post("/i18n/setlang/", {"language": "ru", "next": "/admin/"})
+        self.assertContains(self.client.get("/admin/"), "Требует внимания")
+
     def test_student_page_shows_courses(self):
         self.client.login(username="admin", password="admin123")
         student = User.objects.get(username="student2")

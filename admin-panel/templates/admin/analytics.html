@@ -1,7 +1,8 @@
 {% extends "admin/base_site.html" %}
+{% load i18n %}
 
 {% block breadcrumbs %}
-<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Начало</a> &rsaquo; Аналитика</div>
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% translate "Home" %}</a> &rsaquo; {% translate "Аналитика" %}</div>
 {% endblock %}
 
 {% block extrastyle %}
@@ -42,14 +43,14 @@
 
 {% block content %}
 <form id="an-filters" class="an-filters">
-  <label>Школа <select name="school"><option value="">Все</option></select></label>
-  <label>Специальность <select name="major"><option value="">Все</option></select></label>
-  <label>Курс обучения <select name="year"><option value="">Все</option></select></label>
-  <label>Предмет <select name="course"><option value="">Все</option></select></label>
-  <label>GPA <select name="gpa"><option value="">Любой</option></select></label>
-  <label>Задолженности <select name="debt"><option value="">Все</option></select></label>
-  <button type="button" id="an-reset" class="button">Сбросить</button>
-  <a id="an-list-link" class="button" href="#">Открыть список студентов</a>
+  <label>{% translate "Школа" %} <select name="school"><option value="">{% translate "Все" %}</option></select></label>
+  <label>{% translate "Специальность" %} <select name="major"><option value="">{% translate "Все" %}</option></select></label>
+  <label>{% translate "Курс обучения" %} <select name="year"><option value="">{% translate "Все" %}</option></select></label>
+  <label>{% translate "Предмет" %} <select name="course"><option value="">{% translate "Все" %}</option></select></label>
+  <label>GPA <select name="gpa"><option value="">{% translate "Любой" %}</option></select></label>
+  <label>{% translate "Задолженности" %} <select name="debt"><option value="">{% translate "Все" %}</option></select></label>
+  <button type="button" id="an-reset" class="button">{% translate "Сбросить" %}</button>
+  <a id="an-list-link" class="button" href="#">{% translate "Открыть список студентов" %}</a>
   <span id="an-loading"></span>
 </form>
 <p class="an-active" id="an-active"></p>
@@ -57,27 +58,29 @@
 <div class="an-cards" id="an-cards"></div>
 
 <div class="an-grid">
-  <div class="module"><h2>Итоги по оценкам</h2><div id="an-results"></div></div>
-  <div class="module"><h2>Распределение GPA</h2><div id="an-gpa"></div></div>
-  <div class="module"><h2>Задолженности</h2><div id="an-debt"></div></div>
-  <div class="module"><h2>По специальностям</h2><div id="an-majors"></div></div>
-  <div class="module"><h2>По школам</h2><div id="an-schools"></div></div>
-  <div class="module"><h2>По курсам обучения</h2><div id="an-years"></div></div>
+  <div class="module"><h2>{% translate "Итоги по оценкам" %}</h2><div id="an-results"></div></div>
+  <div class="module"><h2>{% translate "Распределение GPA" %}</h2><div id="an-gpa"></div></div>
+  <div class="module"><h2>{% translate "Задолженности" %}</h2><div id="an-debt"></div></div>
+  <div class="module"><h2>{% translate "По специальностям" %}</h2><div id="an-majors"></div></div>
+  <div class="module"><h2>{% translate "По школам" %}</h2><div id="an-schools"></div></div>
+  <div class="module"><h2>{% translate "По курсам обучения" %}</h2><div id="an-years"></div></div>
 </div>
 
 <div class="an-grid">
-  <div class="module"><h2>Предметы</h2>
-    <table class="an-table"><thead><tr><th>Предмет</th><th>Студентов</th><th>Средний балл</th><th>Не сдали</th></tr></thead>
+  <div class="module"><h2>{% translate "Предметы" %}</h2>
+    <table class="an-table"><thead><tr><th>{% translate "Предмет" %}</th><th>{% translate "Студентов" %}</th><th>{% translate "Средний балл" %}</th><th>{% translate "Не сдали" %}</th></tr></thead>
       <tbody id="an-courses"></tbody></table>
   </div>
-  <div class="module"><h2>Лучшие студенты (топ-10 по GPA)</h2>
-    <table class="an-table"><thead><tr><th>Студент</th><th>Специальность</th><th>Курс</th><th>GPA</th><th>Кредиты</th></tr></thead>
+  <div class="module"><h2>{% translate "Лучшие студенты (топ-10 по GPA)" %}</h2>
+    <table class="an-table"><thead><tr><th>{% translate "Студент" %}</th><th>{% translate "Специальность" %}</th><th>{% translate "Курс" context "year of study" %}</th><th>GPA</th><th>{% translate "Кредиты" %}</th></tr></thead>
       <tbody id="an-top"></tbody></table>
   </div>
 </div>
 
+{{ texts|json_script:"an-texts" }}
 <script>
 (function () {
+  const T = JSON.parse(document.getElementById("an-texts").textContent);  // переводы с сервера
   const DATA_URL = "{% url 'admin:analytics_data' %}";
   const OPTIONS_URL = "{% url 'admin:analytics_options' %}";
   const USERS_URL = "{% url 'admin:ums_user_changelist' %}";
@@ -103,7 +106,7 @@
 
   function bars(container, rows) {
     container.replaceChildren();
-    if (!rows.length) { container.append(el("span", "Нет данных", { className: "an-empty" })); return; }
+    if (!rows.length) { container.append(el("span", T.no_data, { className: "an-empty" })); return; }
     const top = Math.max(...rows.map((r) => r.value)) || 1;
     for (const r of rows) {
       const row = el("div", null, { className: "bar-row" });
@@ -118,11 +121,11 @@
 
   function cards(s) {
     const items = [
-      ["Студентов", s.students, "blue"], ["Средний GPA", s.avg_gpa ?? "—", "teal"],
-      ["Записей на предметы", s.enrollments, "purple"], ["Средний балл", s.avg_score ?? "—", "dark"],
-      ["Сдали", s.passed, "green"], ["Не сдали", s.failed, "red"],
-      ["Идёт обучение", s.in_progress, "gray"], ["В зоне риска (GPA < 2)", s.at_risk, "orange"],
-      ["Должников", s.debtors, "orange"], ["Запись закрыта (3+ долга)", s.blocked, "red"],
+      [T.students, s.students, "blue"], [T.avg_gpa, s.avg_gpa ?? "—", "teal"],
+      [T.enrollments, s.enrollments, "purple"], [T.avg_score, s.avg_score ?? "—", "dark"],
+      [T.passed, s.passed, "green"], [T.failed, s.failed, "red"],
+      [T.in_progress, s.in_progress, "gray"], [T.at_risk, s.at_risk, "orange"],
+      [T.debtors, s.debtors, "orange"], [T.blocked, s.blocked, "red"],
     ];
     $("an-cards").replaceChildren(...items.map(([label, value, color]) => {
       const card = el("div", null, { className: "an-card c-" + color });
@@ -134,9 +137,9 @@
   function results(s) {
     const box = $("an-results");
     box.replaceChildren();
-    const parts = [["Сдали", s.passed, "#3a8a5a"], ["Не сдали", s.failed, "#ba2121"], ["Идёт", s.in_progress, "#adb5bd"]];
+    const parts = [[T.passed, s.passed, "#3a8a5a"], [T.failed, s.failed, "#ba2121"], [T.going, s.in_progress, "#adb5bd"]];
     const total = parts.reduce((sum, p) => sum + p[1], 0);
-    if (!total) { box.append(el("span", "Нет данных", { className: "an-empty" })); return; }
+    if (!total) { box.append(el("span", T.no_data, { className: "an-empty" })); return; }
     const split = el("div", null, { className: "an-split" });
     const legend = el("div", null, { className: "an-legend" });
     for (const [label, value, color] of parts) {
@@ -155,7 +158,7 @@
   function table(tbody, rows, cells) {
     tbody.replaceChildren();
     if (!rows.length) {
-      const tr = el("tr"); tr.append(el("td", "Нет данных", { colSpan: 5, className: "an-empty" })); tbody.append(tr); return;
+      const tr = el("tr"); tr.append(el("td", T.no_data, { colSpan: 5, className: "an-empty" })); tbody.append(tr); return;
     }
     for (const r of rows) {
       const tr = el("tr");
@@ -187,7 +190,7 @@
     for (const select of form.querySelectorAll("select")) {
       if (select.value) parts.push(select.parentElement.firstChild.textContent.trim() + ": " + select.selectedOptions[0].textContent);
     }
-    $("an-active").textContent = parts.length ? "Фильтр — " + parts.join(", ") : "Показаны все студенты";
+    $("an-active").textContent = parts.length ? T.filter + " — " + parts.join(", ") : T.all_students;
   }
 
   let current = null;  // запрос, который сейчас выполняется
@@ -200,7 +203,7 @@
     history.replaceState(null, "", "?" + p.toString());  // фильтр сохраняется в адресе — ссылкой можно поделиться
     listLink(p);
     activeText();
-    $("an-loading").textContent = "загрузка…";
+    $("an-loading").textContent = T.loading;
     let response, d;
     try {
       response = await fetch(DATA_URL + "?" + p.toString(), { credentials: "same-origin", signal });
@@ -209,7 +212,7 @@
       if (e.name === "AbortError") return;
       throw e;
     }
-    if (!response.ok) { $("an-loading").textContent = "ошибка загрузки (" + response.status + ")"; return; }
+    if (!response.ok) { $("an-loading").textContent = T.load_error + " (" + response.status + ")"; return; }
     $("an-loading").textContent = "";
 
     cards(d.summary);
@@ -218,7 +221,7 @@
     bars($("an-debt"), d.debt);
     bars($("an-majors"), d.majors);
     bars($("an-schools"), d.schools);
-    bars($("an-years"), d.years.map((r) => ({ label: r.label + " курс", value: r.value })));
+    bars($("an-years"), d.years.map((r) => ({ label: r.label + " " + T.year, value: r.value })));
     table($("an-courses"), d.courses, (c) => [c.name, c.students + " / " + c.capacity, c.avg_score, c.failed]);
     table($("an-top"), d.top_students, (s) => [
       el("a", s.name, { href: USER_URL.replace("/0/", "/" + s.id + "/") }), s.major || "—", s.year, s.gpa, s.credits,
@@ -229,7 +232,7 @@
     const response = await fetch(OPTIONS_URL, { credentials: "same-origin" });
     const o = await response.json();
     fill(form.school, o.schools); fill(form.major, o.majors);
-    fill(form.year, o.years.map((y) => ({ value: y, label: y + " курс" })));
+    fill(form.year, o.years.map((y) => ({ value: y, label: y + " " + T.year })));
     fill(form.course, o.courses); fill(form.gpa, o.gpa); fill(form.debt, o.debt);
 
     // фильтры из адресной строки (если открыли по ссылке)
