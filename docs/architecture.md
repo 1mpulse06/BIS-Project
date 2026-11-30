@@ -1,5 +1,7 @@
 # Architecture
 
+![Architecture](diagrams/architecture.png)
+
 ```mermaid
 flowchart LR
     S["Student / Teacher<br/>(browser)"] --> FE["Frontend<br/>Angular"]

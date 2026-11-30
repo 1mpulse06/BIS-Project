@@ -1,6 +1,8 @@
 # ER diagram
 
-GitHub draws the diagram below as a picture (Mermaid). 10 entities with primary and foreign keys, based on the models in
+![ER diagram](diagrams/er-diagram.png)
+
+10 entities (plus the course–teacher link table) with primary and foreign keys, based on the models in
 [admin-panel/ums/models.py](../admin-panel/ums/models.py).
 
 ```mermaid

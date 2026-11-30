@@ -9,4 +9,4 @@
 | [architecture.md](architecture.md) | how frontend, backend, admin panel and database connect |
 | [../admin-panel/docs/architecture-security.md](../admin-panel/docs/architecture-security.md) | admin panel architecture and security |
 
-Diagrams are written in Mermaid: GitHub draws them as pictures when you open the file.
+Pictures: [docs/diagrams/](diagrams) (use-case, ER, architecture). The same diagrams are also kept as Mermaid code in the .md files.

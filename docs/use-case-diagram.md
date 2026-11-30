@@ -1,6 +1,10 @@
 # Use-case diagram
 
-GitHub draws the diagram below as a picture (Mermaid). 4 actors, 11 use cases.
+4 actors, 11 use cases.
+
+![Use-case diagram](diagrams/use-case.png)
+
+Same diagram as Mermaid code:
 
 ```mermaid
 flowchart LR
