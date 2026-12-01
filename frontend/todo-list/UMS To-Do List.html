@@ -5,299 +5,263 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UMS To-Do List</title>
 <style>
-:root{
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-  --bg:#f6f7f9; --card:#ffffff; --text:#1c1f24; --muted:#6b7280; --line:#e3e6ea;
-  --accent:#2f6fed; --high:#d92d20; --high-bg:#fdecea; --med:#b54708; --med-bg:#fff3e0;
-  --low:#067647; --low-bg:#e6f6ec; --done:#9aa1ab; --focus-bg:#eef3ff;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#14161a; --card:#1d2026; --text:#eceef1; --muted:#9aa1ab; --line:#2c3038;
-    --accent:#6d9bff; --high:#ff8a80; --high-bg:#3a1e1c; --med:#ffb366; --med-bg:#3a2a16;
-    --low:#6fd39a; --low-bg:#17301f; --done:#6b7280; --focus-bg:#1b2437;
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#14161a; --card:#1d2026; --text:#eceef1; --muted:#9aa1ab; --line:#2c3038;
-  --accent:#6d9bff; --high:#ff8a80; --high-bg:#3a1e1c; --med:#ffb366; --med-bg:#3a2a16;
-  --low:#6fd39a; --low-bg:#17301f; --done:#6b7280; --focus-bg:#1b2437;
-}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
-.wrap{max-width:780px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:1.5rem;margin:0 0 2px}
-.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
-.card.focus{background:var(--focus-bg);border-color:var(--accent)}
-.card h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;color:var(--accent)}
-.focus-item{display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}
-.focus-item .n{font-weight:700;color:var(--accent);width:18px}
-.focus-item .t{flex:1 1 200px}
-.progress-top{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:8px}
-.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
-.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
-.add{display:flex;gap:8px;flex-wrap:wrap}
-.add input[type=text]{flex:1 1 100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:1rem}
-.add label{font-size:.75rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
-select,input[type=date]{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:.95rem;font-family:inherit}
-button{cursor:pointer;font-size:1rem;font-family:inherit}
-.btn{padding:10px 18px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;align-self:flex-end}
-.bar-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1}
-.tab{padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--text);font-size:.9rem}
-.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.group-title{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 2px 6px}
-.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;flex-wrap:wrap}
-.item input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
-.txt{flex:1 1 200px;word-break:break-word}
-.item.done .txt{text-decoration:line-through;color:var(--done)}
-.chip{font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:99px;flex:none;border:1px solid var(--line);color:var(--muted);background:transparent}
-.badge{font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:99px;flex:none;border:0}
-.p-high{background:var(--high-bg);color:var(--high)}
-.p-medium{background:var(--med-bg);color:var(--med)}
-.p-low{background:var(--low-bg);color:var(--low)}
-.due{font-size:.78rem;font-weight:600;padding:3px 9px;border-radius:99px;flex:none;color:var(--muted);border:1px solid var(--line)}
-.due.soon{color:var(--med);border-color:var(--med)}
-.due.over{color:var(--high);border-color:var(--high);background:var(--high-bg)}
-.del{background:none;border:0;color:var(--muted);font-size:1.2rem;padding:2px 6px;flex:none}
-.empty{color:var(--muted);text-align:center;padding:18px}
-.foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:18px}
-.foot button{background:none;border:0;color:var(--accent);font-size:.8rem;text-decoration:underline}
+:root{box-sizing:border-box;--bg:#f6f7f9;--card:#fff;--text:#1c1f24;--muted:#6b7280;--line:#e3e6ea;--accent:#2f6fed;--high:#d92d20;--high-bg:#fdecea;--med:#b54708;--med-bg:#fff3e0;--low:#067647;--low-bg:#e6f6ec;--done:#9aa1ab;--focus-bg:#eef3ff;--purple:#7c3aed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}.wrap{max-width:920px;margin:0 auto;padding:22px 16px 44px}h1{font-size:1.55rem;margin:0}.sub{color:var(--muted);margin:2px 0 18px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px;margin-bottom:14px}.card h2{font-size:.86rem;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;color:var(--accent)}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.rolebar,.tabs,.filters,.actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.btn,.tab,select,input,textarea{font:inherit}.btn{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);cursor:pointer}.btn.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:600}.btn.small{padding:5px 9px;font-size:.85rem}.btn.active,.tab.on{background:var(--accent);color:white;border-color:var(--accent)}.btn:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:.95rem}textarea{min-height:74px;resize:vertical}.wide{grid-column:1/-1}.muted{color:var(--muted)}.smalltext{font-size:.82rem}.progress-top{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:8px}.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}.focus{background:var(--focus-bg);border-color:#c9d8ff}.focus h2{color:var(--accent)}.focus-item{display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}.focus-item .n{font-weight:700;color:var(--accent);width:18px}.focus-item .t{flex:1}.badge,.chip,.due{font-size:.74rem;font-weight:650;padding:3px 8px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}.p-high{background:var(--high-bg);color:var(--high);border:0}.p-medium{background:var(--med-bg);color:var(--med);border:0}.p-low{background:var(--low-bg);color:var(--low);border:0}.status-overdue,.due.over{color:var(--high);border-color:var(--high);background:var(--high-bg)}.status-missed{color:#991b1b;background:#fee2e2;border-color:#fecaca}.status-submitted{color:#067647;background:#e6f6ec;border-color:#a7f3d0}.status-pending{color:#92400e;background:#fff3e0;border-color:#fed7aa}.status-done{color:#475569;background:#eef2f7;border-color:#dbe1e8}.status-late{color:#7c2d12;background:#ffedd5;border-color:#fdba74}.group-title{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:17px 2px 7px}.item{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-left:5px solid var(--course-color,#9ca3af);border-radius:12px;background:var(--card);margin-bottom:8px;flex-wrap:wrap}.item.done .txt{text-decoration:line-through;color:var(--done)}.item input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--accent)}.txt{flex:1 1 210px;word-break:break-word}.task-title{font-weight:650}.task-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.task-desc{font-size:.85rem;color:var(--muted);margin-top:4px}.empty{color:var(--muted);text-align:center;padding:20px}.del{border:0;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer}.notice{padding:10px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:.85rem;margin-top:10px}.course-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.fileline{font-size:.82rem;color:var(--muted)}.hidden{display:none!important}.foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--card);padding:11px 16px;border-radius:12px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:50}
+.reward{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.wrap{padding:16px 12px 34px}.item{gap:8px}.top{align-items:flex-start}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>UMS To-Do List</h1>
-  <p class="sub">University Management System · what’s done and what’s next</p>
-
-  <div class="card focus">
-    <h2>Do next</h2>
-    <div id="focus"></div>
+  <div class="top">
+    <div><h1>UMS To-Do List</h1><p class="sub">University Management System · assignments, deadlines and study tasks</p></div>
+    <div class="rolebar">
+      <span class="smalltext muted">Demo role:</span>
+      <button class="btn active" id="studentRole">Student</button>
+      <button class="btn" id="professorRole">Professor</button>
+    </div>
   </div>
 
-  <div class="card">
-    <div class="progress-top"><span id="pText">Done 0 of 0</span><span id="pPct">0%</span></div>
+  <section class="card focus"><h2>Do next</h2><div id="focus"></div></section>
+
+  <section class="card">
+    <div class="progress-top"><span id="pText">Completed 0 of 0</span><strong id="pPct">0%</strong></div>
     <div class="bar"><i id="pBar"></i></div>
-  </div>
+    <div class="smalltext muted" id="progressNote" style="margin-top:7px"></div>
+  </section>
 
-  <div class="card">
-    <div class="add">
-      <input type="text" id="newText" placeholder="New task…" maxlength="140">
-      <label>Type
-        <select id="newType"><option value="project">Project</option><option value="homework">Homework</option></select>
-      </label>
-      <label>Priority
-        <select id="newPrio"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select>
-      </label>
-      <label>Deadline
-        <input type="date" id="newDue">
-      </label>
-      <button class="btn" id="addBtn">Add</button>
+  <section class="card" id="rewardCard">
+    <h2>Награды</h2>
+    <div class="progress-top"><span id="lvlText"></span><strong id="ptsText"></strong></div>
+    <div class="bar"><i id="lvlBar"></i></div>
+    <div class="smalltext muted" id="streakText" style="margin-top:7px"></div>
+    <div id="shop" style="margin-top:10px"></div>
+    <div class="smalltext" id="myCodes" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card hidden" id="professorPanel">
+    <h2>Professor · Publish homework</h2>
+    <p class="smalltext muted">When a professor publishes an assignment for a course, it appears in the To-Do List of students enrolled in that course. This single-file prototype simulates the shared course feed in this browser.</p>
+    <form id="homeworkForm">
+      <div class="grid">
+        <label class="field">Course<select id="hwCourse" required></select></label>
+        <label class="field">Assignment title<input id="hwTitle" required maxlength="140" placeholder="e.g. Lab 05 — Inheritance"></label>
+        <label class="field wide">Description<textarea id="hwDescription" placeholder="Instructions for students"></textarea></label>
+        <label class="field">Deadline<input id="hwDue" type="datetime-local" required></label>
+        <label class="field">Priority<select id="hwPriority"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
+        <label class="field">Attachment (optional)<input id="hwFile" type="file"></label>
+        <label class="field">Late submission<select id="hwLate"><option value="yes">Allowed</option><option value="no">Not allowed</option></select></label>
+        <div class="wide"><button class="btn primary" type="submit">Publish homework to course</button></div>
+      </div>
+    </form>
+    <div id="publishMessage" class="smalltext muted" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="studentAddPanel">
+    <h2>Add personal task</h2>
+    <form id="taskForm">
+      <div class="grid">
+        <label class="field wide">Task title<input id="newText" required maxlength="140" placeholder="New task…"></label>
+        <label class="field">Type<select id="newType"><option value="project">Project</option><option value="homework">Homework</option><option value="personal">Personal</option></select></label>
+        <label class="field">Course<select id="newCourse"></select></label>
+        <label class="field">Priority<select id="newPrio"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
+        <label class="field">Deadline<input type="date" id="newDue"></label>
+        <label class="field">Color<select id="newColor"><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="red">Red</option></select></label>
+        <div class="wide"><button class="btn primary" type="submit">Add task</button></div>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="top" style="margin-bottom:10px"><h2 style="margin:0">Tasks</h2>
+      <div class="filters">
+        <select id="groupMode" aria-label="Group tasks"><option value="status">Group: To do / Done</option><option value="course">Group: Course</option><option value="color">Group: Color</option><option value="none">No grouping</option></select>
+        <select id="typeFilter" aria-label="Filter by type"><option value="all">All types</option><option value="project">Projects</option><option value="homework">Homework</option><option value="personal">Personal</option></select>
+        <select id="courseFilter" aria-label="Filter by course"><option value="all">All courses</option></select>
+      </div>
     </div>
-  </div>
-
-  <div class="bar-row">
     <div class="tabs" id="tabs">
-      <button class="tab on" data-f="all">All</button>
-      <button class="tab" data-f="todo">To do</button>
-      <button class="tab" data-f="done">Done</button>
+      <button class="btn tab on" data-f="all">All</button>
+      <button class="btn tab" data-f="todo">To do</button>
+      <button class="btn tab" data-f="done">Done</button>
+      <button class="btn tab" data-f="overdue">Overdue</button>
+      <button class="btn tab" data-f="missed">Missed</button>
     </div>
-    <select id="typeFilter" aria-label="Filter by type">
-      <option value="all">All types</option>
-      <option value="project">Project</option>
-      <option value="homework">Homework</option>
-    </select>
-  </div>
-
+  </section>
   <div id="list"></div>
-  <p class="foot">Order: High priority first, then the earliest deadline. Click a priority badge to change it.<br>
-  <button id="resetBtn">Reset to the starter list</button></p>
+  <p class="foot">Deadlines are checked automatically when the page is opened and whenever tasks are rendered. <button class="btn small" id="resetBtn">Reset demo data</button></p>
 </div>
-
 <script>
-var KEY = "ums-todo-v2";
-var ORDER = { high: 0, medium: 1, low: 2 };
-var LABEL = { high: "High", medium: "Medium", low: "Low" };
-var TYPE = { project: "Project", homework: "Homework" };
-
-function pad(n){ return n < 10 ? "0" + n : "" + n; }
-function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-function inDays(n){ var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return iso(d); }
-function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-
-function starter(){
-  return [
-    { text: "Submit Lab 04 (Word file, StudentID_Lab04.docx)", type: "homework", priority: "high", due: inDays(0), done: false },
-    { text: "Lab 04: requirements and acceptance criteria for UMS", type: "project", priority: "high", due: inDays(0), done: true },
-    { text: "Draft enrollment test cases (5 test cases)", type: "project", priority: "medium", due: inDays(0), done: true },
-    { text: "Update FR-2 in Lab 04 to match the real project (no time slots)", type: "project", priority: "high", due: inDays(0), done: false },
-    { text: "Positive tests: register, log in, view course list", type: "project", priority: "high", due: inDays(2), done: false },
-    { text: "Negative tests: empty fields, wrong password, non-existent course", type: "project", priority: "high", due: inDays(2), done: false },
-    { text: "Duplicate checks: same course twice, same student ID", type: "project", priority: "high", due: inDays(3), done: false },
-    { text: "Role and permission tests: student, manager, admin", type: "project", priority: "high", due: inDays(3), done: false },
-    { text: "Data persistence after restart (DataStore)", type: "project", priority: "medium", due: inDays(4), done: false },
-    { text: "Boundary values: course and student limits", type: "project", priority: "medium", due: inDays(4), done: false },
-    { text: "Test table: steps, expected vs actual result, Pass/Fail", type: "project", priority: "medium", due: inDays(5), done: false },
-    { text: "Screenshots of the bugs I found", type: "project", priority: "low", due: inDays(6), done: false },
-    { text: "Prepare defense talking points", type: "project", priority: "low", due: inDays(6), done: false }
-  ].map(function(t){ t.id = uid(); return t; });
+"use strict";
+var KEY="ums-todo-v3";
+var COURSES=[
+ {id:"oop",name:"Object-Oriented Programming",short:"OOP",color:"#3478f6"},
+ {id:"ml",name:"Machine Learning",short:"Machine Learning",color:"#16a36a"},
+ {id:"web",name:"Web Development",short:"Web Development",color:"#8b5cf6"},
+ {id:"se",name:"Software Engineering",short:"Software Engineering",color:"#e58a24"}
+];
+var COLORS={blue:"#3478f6",green:"#16a36a",purple:"#8b5cf6",orange:"#e58a24",red:"#dc4545"};
+var tasks=[],role="student",statusFilter="all",typeFilter="all",courseFilter="all",groupMode="status";
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function dateOffset(days,hour){var d=new Date();d.setDate(d.getDate()+days);d.setHours(hour||12,0,0,0);return d.toISOString().slice(0,16)}
+function seed(){return [
+{id:uid(),text:"Submit Lab 04 report",type:"homework",course:"se",priority:"high",due:dateOffset(0,23),done:false,color:"blue",source:"personal"},
+{id:uid(),text:"Prepare OOP inheritance exercises",type:"project",course:"oop",priority:"medium",due:dateOffset(2,23),done:false,color:"purple",source:"personal"},
+{id:uid(),text:"Review KNN lecture notes",type:"personal",course:"ml",priority:"low",due:dateOffset(4,23),done:true,color:"green",source:"personal"},
+{id:uid(),text:"Lab 05 — Inheritance",description:"Complete the inheritance exercises and submit your solution.",type:"homework",course:"oop",priority:"high",due:dateOffset(5,23),done:false,color:"blue",source:"professor",allowLate:true,submission:"not_submitted",attachment:"Lab05.pdf",professor:"Professor"}
+]}
+function load(){try{var raw=localStorage.getItem(KEY);if(raw){var data=JSON.parse(raw);if(Array.isArray(data)){tasks=data;return}}}catch(e){}tasks=seed();save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){console.warn("Could not save tasks",e)}}
+function course(id){return COURSES.find(function(c){return c.id===id})||{id:"",name:"No course",short:"No course",color:"#9ca3af"}}
+function deadlineState(t){
+ if(t.done)return "completed";
+ if(!t.due)return "open";
+ var due=new Date(t.due),now=new Date();
+ if(now<=due)return "open";
+ if(t.source==="professor"&&t.submission==="not_submitted"&&!t.allowLate)return "missed";
+ return "overdue";
 }
-
-var tasks = [];
-var statusFilter = "all";
-var typeFilter = "all";
-
-function load(){
-  try {
-    var raw = localStorage.getItem(KEY);
-    if (raw) { var d = JSON.parse(raw); if (Array.isArray(d)) { tasks = d; return; } }
-  } catch (e) {}
-  tasks = starter();
+function deadlineLabel(t){
+ var state=deadlineState(t);
+ if(state==="completed")return {text:"Completed",cls:"status-done"};
+ if(state==="missed")return {text:"Missed · deadline passed",cls:"status-missed"};
+ if(state==="overdue")return {text:"Overdue · deadline passed",cls:"status-overdue"};
+ if(t.due){var diff=new Date(t.due)-new Date();if(diff<86400000)return {text:"Due soon",cls:"status-pending"}}
+ return {text:t.source==="professor"&&t.submission==="submitted"?"Submitted":"Not overdue",cls:t.source==="professor"&&t.submission==="submitted"?"status-submitted":"chip"};
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {} }
-
-function dayDiff(due){
-  if (!due) return null;
-  var p = due.split("-");
-  var d = new Date(+p[0], +p[1] - 1, +p[2]);
-  var t = new Date(); t.setHours(0, 0, 0, 0);
-  return Math.round((d - t) / 86400000);
+function fmtDate(value){if(!value)return "No deadline";var d=new Date(value);return d.toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+function priorityOrder(p){return p==="high"?0:p==="medium"?1:2}
+function cmp(a,b){if(a.done!==b.done)return a.done?1:-1;if(priorityOrder(a.priority)!==priorityOrder(b.priority))return priorityOrder(a.priority)-priorityOrder(b.priority);return (a.due||"9999").localeCompare(b.due||"9999")}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function fillCourseSelects(){
+ ["newCourse","hwCourse"].forEach(function(id){var s=document.getElementById(id);s.innerHTML="";COURSES.forEach(function(c){var o=document.createElement("option");o.value=c.id;o.textContent=c.name;s.appendChild(o)})});
+ var f=document.getElementById("courseFilter");f.innerHTML='<option value="all">All courses</option>';COURSES.forEach(function(c){var o=document.createElement("option");o.value=c.id;o.textContent=c.name;f.appendChild(o)});
 }
-function dueInfo(t){
-  var diff = dayDiff(t.due);
-  if (diff === null) return null;
-  var p = t.due.split("-");
-  var nice = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  if (t.done) return { text: nice, cls: "" };
-  if (diff < 0) return { text: "Overdue · " + nice, cls: "over" };
-  if (diff === 0) return { text: "Due today", cls: "soon" };
-  if (diff === 1) return { text: "Tomorrow", cls: "soon" };
-  return { text: nice, cls: "" };
-}
-
-function cmp(a, b){
-  if (a.done !== b.done) return a.done ? 1 : -1;
-  if (ORDER[a.priority] !== ORDER[b.priority]) return ORDER[a.priority] - ORDER[b.priority];
-  var da = a.due || "9999-99-99", db = b.due || "9999-99-99";
-  return da < db ? -1 : da > db ? 1 : 0;
-}
-
-function el(tag, cls, text){
-  var e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
 function renderFocus(){
-  var box = document.getElementById("focus");
-  box.innerHTML = "";
-  var open = tasks.filter(function(t){ return !t.done; }).sort(cmp).slice(0, 3);
-  if (!open.length) { box.appendChild(el("div", "empty", "Everything is done. Nice work!")); return; }
-  open.forEach(function(t, i){
-    var r = el("div", "focus-item");
-    r.appendChild(el("span", "n", String(i + 1)));
-    r.appendChild(el("span", "t", t.text));
-    r.appendChild(el("span", "badge p-" + t.priority, LABEL[t.priority]));
-    var di = dueInfo(t);
-    if (di) r.appendChild(el("span", "due " + di.cls, di.text));
-    box.appendChild(r);
-  });
+ var box=document.getElementById("focus");box.innerHTML="";
+ var open=tasks.filter(function(t){return !t.done&&deadlineState(t)!=="missed"}).sort(cmp).slice(0,3);
+ if(!open.length){box.appendChild(el("div","empty","No pending tasks. Everything is completed or missed."));return}
+ open.forEach(function(t,i){var r=el("div","focus-item");r.appendChild(el("span","n",String(i+1)));r.appendChild(el("span","t",t.text));var p=el("span","badge p-"+t.priority,t.priority.toUpperCase());r.appendChild(p);var d=deadlineLabel(t);r.appendChild(el("span","badge "+d.cls,d.text));box.appendChild(r)})
 }
+function renderProgress(){
+ var total=tasks.length,done=tasks.filter(function(t){return t.done}).length,pct=total?Math.round(done/total*100):0;
+ document.getElementById("pText").textContent="Completed "+done+" of "+total;document.getElementById("pPct").textContent=pct+"%";document.getElementById("pBar").style.width=pct+"%";
+ var overdue=tasks.filter(function(t){return deadlineState(t)==="overdue"||deadlineState(t)==="missed"}).length;
+ document.getElementById("progressNote").textContent=overdue+" task(s) past their deadline";
+}
+function addGroupHeader(list,title){list.appendChild(el("div","group-title",title))}
+
+/* ===== Rewards / motivation module ===== */
+var RKEY="ums-rewards-v1";
+var REWARDS=[
+ {name:"Скидка 10% на обед",cost:100},
+ {name:"Кофе в кампусе",cost:150},
+ {name:"+5 социальных баллов",cost:300},
+ {name:"Продление дедлайна на 1 день",cost:400}
+];
+var LEVELS=["Новичок","Стажёр","Студент-активист","Профи","Легенда"];
+var PRAISE=["Красавчик! 🔥","Ещё одна задача в копилку 💪","Так держать!","Это было мощно 🚀"];
+var R={earned:0,spent:0,streak:0,last:"",codes:[]};
+function loadR(){try{var x=JSON.parse(localStorage.getItem(RKEY));if(x&&typeof x==="object")R=x}catch(e){}}
+function saveR(){try{localStorage.setItem(RKEY,JSON.stringify(R))}catch(e){}}
+function dayStr(d){return d.toISOString().slice(0,10)}
+function pointsFor(t){var p=t.priority==="high"?30:t.priority==="medium"?20:10;if(t.due&&new Date()<=new Date(t.due))p+=10;return p}
+function toast(msg){var o=document.getElementById("toast");if(o)o.remove();var d=el("div","toast",msg);d.id="toast";document.body.appendChild(d);setTimeout(function(){d.remove()},2600)}
+function onComplete(t,checked){
+ if(checked){
+  var p=pointsFor(t);t.awarded=p;R.earned+=p;
+  var now=new Date(),y=new Date();y.setDate(y.getDate()-1);
+  if(R.last!==dayStr(now)){R.streak=(R.last===dayStr(y))?R.streak+1:1;R.last=dayStr(now)}
+  toast(PRAISE[Math.floor(Math.random()*PRAISE.length)]+"  +"+p+" баллов");
+ }else if(t.awarded){R.earned-=t.awarded;t.awarded=0}
+ saveR();
+}
+function renderRewards(){
+ var bal=Math.max(0,R.earned-R.spent),lvl=Math.floor(R.earned/100);
+ document.getElementById("lvlText").textContent="Уровень "+(lvl+1)+" · "+LEVELS[Math.min(lvl,LEVELS.length-1)];
+ document.getElementById("ptsText").textContent=bal+" баллов";
+ document.getElementById("lvlBar").style.width=(R.earned%100)+"%";
+ document.getElementById("streakText").textContent="🔥 Серия: "+R.streak+" дн. · до следующего уровня: "+(100-R.earned%100)+" баллов";
+ var shop=document.getElementById("shop");shop.innerHTML="";
+ REWARDS.forEach(function(r){
+  var row=el("div","reward");row.appendChild(el("span","",r.name+" — "+r.cost));
+  var b=el("button","btn small primary","Получить");b.disabled=bal<r.cost;
+  b.addEventListener("click",function(){
+   R.spent+=r.cost;var code="UMS-"+Math.random().toString(36).slice(2,7).toUpperCase();
+   R.codes.push({name:r.name,code:code});saveR();toast("Награда получена! Код: "+code);render();
+  });
+  row.appendChild(b);shop.appendChild(row);
+ });
+ var c=document.getElementById("myCodes");c.innerHTML="";
+ if(R.codes.length){c.appendChild(el("div","muted","Мои награды:"));R.codes.slice(-5).forEach(function(x){c.appendChild(el("div","",x.name+" → "+x.code))})}
+}
+/* ===== end rewards ===== */
 
 function render(){
-  var total = tasks.length;
-  var doneCount = tasks.filter(function(t){ return t.done; }).length;
-  var pct = total ? Math.round(doneCount / total * 100) : 0;
-  document.getElementById("pText").textContent = "Done " + doneCount + " of " + total;
-  document.getElementById("pPct").textContent = pct + "%";
-  document.getElementById("pBar").style.width = pct + "%";
-  renderFocus();
-
-  var shown = tasks.filter(function(t){
-    var s = statusFilter === "all" ? true : statusFilter === "done" ? t.done : !t.done;
-    var ty = typeFilter === "all" ? true : t.type === typeFilter;
-    return s && ty;
-  }).sort(cmp);
-
-  var list = document.getElementById("list");
-  list.innerHTML = "";
-  if (!shown.length) { list.appendChild(el("div", "empty", "Nothing here yet.")); return; }
-
-  var lastGroup = null;
-  shown.forEach(function(t){
-    var group = t.done ? "Done" : "To do";
-    if (group !== lastGroup) { list.appendChild(el("div", "group-title", group)); lastGroup = group; }
-
-    var row = el("div", "item" + (t.done ? " done" : ""));
-    var cb = document.createElement("input");
-    cb.type = "checkbox"; cb.checked = t.done;
-    cb.addEventListener("change", function(){ t.done = cb.checked; save(); render(); });
-    row.appendChild(cb);
-    row.appendChild(el("span", "txt", t.text));
-    row.appendChild(el("span", "chip", TYPE[t.type] || "Project"));
-
-    var badge = el("button", "badge p-" + t.priority, LABEL[t.priority]);
-    badge.title = "Click to change priority";
-    badge.addEventListener("click", function(){
-      t.priority = t.priority === "high" ? "medium" : t.priority === "medium" ? "low" : "high";
-      save(); render();
-    });
-    row.appendChild(badge);
-
-    var di = dueInfo(t);
-    if (di) row.appendChild(el("span", "due " + di.cls, di.text));
-
-    var del = el("button", "del", "×");
-    del.title = "Delete";
-    del.addEventListener("click", function(){
-      tasks = tasks.filter(function(x){ return x.id !== t.id; });
-      save(); render();
-    });
-    row.appendChild(del);
-    list.appendChild(row);
-  });
+ renderRewards();renderFocus();renderProgress();
+ var shown=tasks.filter(function(t){
+  var s= statusFilter==="all"||statusFilter==="todo"&&!t.done||statusFilter==="done"&&t.done||statusFilter==="overdue"&&deadlineState(t)==="overdue"||statusFilter==="missed"&&deadlineState(t)==="missed";
+  return s&&(typeFilter==="all"||t.type===typeFilter)&&(courseFilter==="all"||t.course===courseFilter);
+ }).sort(cmp);
+ var list=document.getElementById("list");list.innerHTML="";
+ if(!shown.length){list.appendChild(el("div","empty","No tasks match these filters."));return}
+ var groups={};
+ shown.forEach(function(t){
+  var key=groupMode==="none"?"All tasks":groupMode==="course"?course(t.course).name:groupMode==="color"?(t.color||"blue").charAt(0).toUpperCase()+(t.color||"blue").slice(1)+" tasks":t.done?"Done":"To do";
+  if(!groups[key])groups[key]=[];groups[key].push(t)
+ });
+ Object.keys(groups).forEach(function(g){
+  if(groupMode!=="none")addGroupHeader(list,g);
+  groups[g].forEach(function(t){
+   var c=course(t.course),color=groupMode==="color"?(COLORS[t.color]||c.color):c.color;
+   var row=el("div","item"+(t.done?" done":""));row.style.setProperty("--course-color",color);
+   var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!t.done;cb.setAttribute("aria-label","Mark task completed");
+   cb.addEventListener("change",function(){onComplete(t,cb.checked);t.done=cb.checked;save();render()});row.appendChild(cb);
+   var content=el("div","txt");content.appendChild(el("div","task-title",t.text));
+   if(t.description)content.appendChild(el("div","task-desc",t.description));
+   var meta=el("div","task-meta");
+   meta.appendChild(el("span","chip",t.type==="homework"?"Homework":t.type==="project"?"Project":"Personal"));
+   meta.appendChild(el("span","chip",c.short));
+   meta.appendChild(el("span","badge p-"+t.priority,t.priority));
+   var dl=deadlineLabel(t);meta.appendChild(el("span","badge "+dl.cls,dl.text));
+   if(t.source==="professor")meta.appendChild(el("span","chip","Professor assignment"));
+   content.appendChild(meta);
+   content.appendChild(el("div","smalltext muted","Deadline: "+fmtDate(t.due)));
+   if(t.attachment)content.appendChild(el("div","fileline","Attachment: "+t.attachment));
+   if(t.source==="professor"){
+    var submission=el("div","task-meta");submission.appendChild(el("span","smalltext muted","Submission: "+(t.submission==="submitted"?"Submitted":"Not submitted")));content.appendChild(submission);
+   }
+   row.appendChild(content);
+   if(t.source==="professor"&&t.submission!=="submitted"&&(!deadlineState(t).match(/missed/))&&(deadlineState(t)!=="overdue"||t.allowLate)){
+    var submit=document.createElement("button");submit.className="btn small primary";submit.textContent=deadlineState(t)==="overdue"?"Submit late":"Submit";submit.addEventListener("click",function(){t.submission="submitted";t.submittedAt=new Date().toISOString();save();render()});row.appendChild(submit);
+   }
+   if(t.source==="personal"){
+    var del=document.createElement("button");del.className="del";del.textContent="×";del.title="Delete task";del.addEventListener("click",function(){tasks=tasks.filter(function(x){return x.id!==t.id});save();render()});row.appendChild(del);
+   }
+   list.appendChild(row);
+  })
+ });
 }
-
-function addTask(){
-  var input = document.getElementById("newText");
-  var text = input.value.trim();
-  if (!text) { input.focus(); return; }
-  tasks.push({
-    id: uid(), text: text,
-    type: document.getElementById("newType").value,
-    priority: document.getElementById("newPrio").value,
-    due: document.getElementById("newDue").value || "",
-    done: false
-  });
-  input.value = "";
-  save(); render();
-}
-
-document.getElementById("addBtn").addEventListener("click", addTask);
-document.getElementById("newText").addEventListener("keydown", function(e){ if (e.key === "Enter") addTask(); });
-document.getElementById("resetBtn").addEventListener("click", function(){
-  if (confirm("Reset to the starter list? Your changes will be lost.")) { tasks = starter(); save(); render(); }
+function setRole(next){role=next;document.getElementById("studentRole").classList.toggle("active",role==="student");document.getElementById("professorRole").classList.toggle("active",role==="professor");document.getElementById("professorPanel").classList.toggle("hidden",role!=="professor");document.getElementById("studentAddPanel").classList.toggle("hidden",role!=="student");}
+document.getElementById("studentRole").addEventListener("click",function(){setRole("student")});
+document.getElementById("professorRole").addEventListener("click",function(){setRole("professor")});
+document.getElementById("taskForm").addEventListener("submit",function(e){
+ e.preventDefault();var title=document.getElementById("newText").value.trim();if(!title)return;
+ tasks.push({id:uid(),text:title,type:document.getElementById("newType").value,course:document.getElementById("newCourse").value,priority:document.getElementById("newPrio").value,due:document.getElementById("newDue").value,done:false,color:document.getElementById("newColor").value,source:"personal"});
+ save();this.reset();render();
 });
-document.getElementById("tabs").addEventListener("click", function(e){
-  var f = e.target.getAttribute("data-f");
-  if (!f) return;
-  statusFilter = f;
-  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(b){
-    b.classList.toggle("on", b.getAttribute("data-f") === f);
-  });
-  render();
+document.getElementById("homeworkForm").addEventListener("submit",function(e){
+ e.preventDefault();var file=document.getElementById("hwFile").files[0],title=document.getElementById("hwTitle").value.trim();if(!title)return;
+ tasks.push({id:uid(),text:title,description:document.getElementById("hwDescription").value.trim(),type:"homework",course:document.getElementById("hwCourse").value,priority:document.getElementById("hwPriority").value,due:document.getElementById("hwDue").value,done:false,color:"blue",source:"professor",allowLate:document.getElementById("hwLate").value==="yes",submission:"not_submitted",attachment:file?file.name:"",professor:"Professor"});
+ save();document.getElementById("publishMessage").textContent="Homework published. It is now visible in the student task list for this demo.";this.reset();render();
 });
-document.getElementById("typeFilter").addEventListener("change", function(e){ typeFilter = e.target.value; render(); });
-
-load();
-render();
+document.getElementById("tabs").addEventListener("click",function(e){var f=e.target.getAttribute("data-f");if(!f)return;statusFilter=f;Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){b.classList.toggle("on",b.getAttribute("data-f")===f)});render()});
+document.getElementById("typeFilter").addEventListener("change",function(){typeFilter=this.value;render()});
+document.getElementById("courseFilter").addEventListener("change",function(){courseFilter=this.value;render()});
+document.getElementById("groupMode").addEventListener("change",function(){groupMode=this.value;render()});
+document.getElementById("resetBtn").addEventListener("click",function(){if(confirm("Reset all demo tasks and rewards? Your changes will be lost.")){tasks=seed();save();R={earned:0,spent:0,streak:0,last:"",codes:[]};saveR();render();document.getElementById("publishMessage").textContent=""}});
+fillCourseSelects();loadR();load();render();
 </script>
 </body>
 </html>
