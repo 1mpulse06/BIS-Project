@@ -54,7 +54,7 @@ Each folder has its own README with what goes there and how to run it.
 
 ## How to run
 
-Tools: Python 3.9+, Node.js 20+ and npm (for the frontend), Git.
+Tools: Python 3.9+, Git; for the frontend: Node.js 22.22.3+, 24.15+ or 26+ with npm (needed by Angular 22).
 
 ### Admin panel and API (Django)
 
