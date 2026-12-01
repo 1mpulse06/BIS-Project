@@ -47,7 +47,7 @@ def registration_payload(db: Session, user: User) -> dict:
         reason = None
         if course.id in enrolled_ids: reason = "Already registered"
         elif credits + course.credits > MAX_CREDITS: reason = f"Credit limit is {MAX_CREDITS}"
-        elif failed > MAX_FAILED_COURSES: reason = "Too many failed courses"
+        elif failed >= MAX_FAILED_COURSES: reason = "Too many failed courses"
         elif course.target_major != "Any" and course.target_major != user.program: reason = f"Only for {course.target_major}"
         elif course.target_year and course.target_year != user.year: reason = f"Only for year {course.target_year}"
         elif len(course.enrollments) >= course.capacity: reason = "No free places"
