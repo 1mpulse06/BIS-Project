@@ -13,7 +13,7 @@
 |---|---|---|
 | 22B031321 | [1mpulse06](https://github.com/1mpulse06) | GitHub repository and project management; admin panel (Django): roles and access, registration rules, security and action log, dashboard, analytics with filters, RU/EN; docs and tests |
 | 24B031689 | [Jonny440](https://github.com/Jonny440) | Frontend (Angular): registration, schedule, authorization; portal JSON API; standalone FastAPI backend |
-| 24B030322 | [amirshadev](https://github.com/amirshadev) | Backend: limit for courses; to-do list page |
+| 24B030322 | [amirshadeev](https://github.com/amirshadeev) | Backend: limit for courses; to-do list page |
 | 23B031242 | [akbotabakytnur](https://github.com/akbotabakytnur) | Database: SQL schema, transaction for checking places before registration |
 | 23B031207 | [Alim1512](https://github.com/Alim1512) | Testing, analytics and integrations |
 
