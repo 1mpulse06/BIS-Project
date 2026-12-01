@@ -18,5 +18,5 @@ the code, and can explain and change any part of it myself.
 |---|---|---|---|
 | 24B031689 | _to fill_ | | |
 | 24B030322 | _to fill_ | | |
-| 23B031242 | _to fill_ | | |
+| 23B031242 | Gemini | Consulting on database approach, reviewing my SQL code for errors, and troubleshooting PostgreSQL connection | Wrote the SQL schema and triggers myself; fixed minor errors found during review and verified the database connection in pgAdmin 4 |
 | 23B031207 | _to fill_ | | |
