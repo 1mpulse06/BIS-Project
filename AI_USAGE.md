@@ -17,6 +17,6 @@ the code, and can explain and change any part of it myself.
 | Student ID | AI tool | Used for | What was checked or changed |
 |---|---|---|---|
 | 24B031689 | Codex | Applying and creating a uniform design with CSS across all the pages. And discussing the implementation of interactive registration for courses. | Wrote single file called styles.css and applied the style to all components. Helped with troubleshooting the Schedule preview page. |
-| 24B030322 | _to fill_ | | |
+| 24B030322 | Claude | Discussing the design and implementation of the UMS To-Do List page, including Student/Professor roles, assignment management, course filterin. | Updated the UMS To-Do List HTML file using HTML, CSS, and JavaScript. Added role switching, task creation and deletion, assignment submission, deadline management. |
 | 23B031242 | Gemini | Consulting on database approach, reviewing my SQL code for errors, and troubleshooting PostgreSQL connection | Wrote the SQL schema and triggers myself; fixed minor errors found during review and verified the database connection in pgAdmin 4 |
 | 23B031207 | _to fill_ | | |
