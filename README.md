@@ -28,7 +28,7 @@ everything in the admin panel with a dashboard and analytics.
 
 | Component | Status | What is done | Code |
 |---|---|---|---|
-| 5+ functions | Works | 1) course registration with rules, 2) schedule, 3) grades and transcript, 4) attendance, 5) library, 6) messages and requests, 7) role-based admin panel with dashboard and analytics | [frontend/src/app](frontend/src/app), [admin-panel/ums](admin-panel/ums) |
+| 5+ functions | Works | 1) course registration with rules and a timetable conflict preview, 2) schedule, 3) grades and transcript, 4) attendance, 5) library, 6) messages and requests, 7) role-based admin panel with dashboard and analytics | [frontend/src/app](frontend/src/app), [backend/app](backend/app), [admin-panel/ums](admin-panel/ums) |
 | Multi-language | Partly | Admin panel: Russian / English switch in the header (all pages, dashboard and analytics). The student portal is English only | [admin-panel/locale](admin-panel/locale), [base_site.html](admin-panel/templates/admin/base_site.html) |
 | Search | Works | Admin panel: search in users, courses, enrollments, requests, messages, log; analytics with 6 filters | [admin-panel/ums/admin.py](admin-panel/ums/admin.py), [analytics.py](admin-panel/ums/analytics.py) |
 | Admin panel | Works | Roles and access, user blocking and password reset, request review, CSV export, action log, dashboard with "needs attention", analytics | [admin-panel/](admin-panel) |
@@ -54,9 +54,42 @@ Each folder has its own README with what goes there and how to run it.
 
 ## How to run
 
-Tools: Python 3.9+, Git; for the frontend: Node.js 22.22.3+, 24.15+ or 26+ with npm (needed by Angular 22).
+Tools: Git; Python 3.9+ for the admin panel and Python 3.10+ for the portal API; Node.js 22.22.3+, 24.15+ or 26+
+with npm for the frontend (needed by Angular 22).
 
-### Admin panel and API (Django)
+The system has two parts that run side by side and use separate databases:
+the student portal (frontend + portal API) and the admin panel.
+
+### 1. Portal API (FastAPI), port 8000
+
+```bash
+cd backend
+python3 -m venv .venv          # Python 3.10 or newer
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+alembic upgrade head
+SEED_PASSWORD='choose-a-local-password' python -m app.seed
+uvicorn app.main:app --reload --port 8000
+```
+
+API documentation: http://localhost:8000/docs. Details: [backend/README.md](backend/README.md).
+
+### 2. Student portal (Angular), port 4200
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm start          # http://localhost:4200, /api is proxied to http://localhost:8000
+```
+
+Sign in with `student2` or `teacher` and the `SEED_PASSWORD` you chose when seeding.
+
+### 3. Admin panel (Django), port 8001
+
+In a third terminal:
 
 ```bash
 cd admin-panel
@@ -66,29 +99,16 @@ pip install -r requirements.txt
 cp .env.example .env          # then put your own DJANGO_SECRET_KEY into .env
 python manage.py migrate
 python manage.py seed_demo
-python manage.py runserver
+python manage.py runserver 8001
 ```
 
-Open http://localhost:8000 — test accounts: `admin` / `admin123`, `manager` / `manager123`.
+Open http://localhost:8001 — test accounts: `admin` / `admin123`, `manager` / `manager123`.
 
 Details: [admin-panel/README.md](admin-panel/README.md),
 [architecture & security](admin-panel/docs/architecture-security.md).
 
-### Frontend (Angular)
+## Portal API paths
 
-```bash
-cd frontend
-npm install
-npm start          # http://localhost:4200, /api is proxied to http://localhost:8000
-```
-
-The Django server has to run first (`python manage.py runserver` in `admin-panel`).
-Sign in with a demo account: `student1` / `stud123`, `teacher1` / `teach123`,
-`manager` / `manager123` or `admin` / `admin123`.
-
-## API
-
-The Angular app talks to a token-authenticated JSON API implemented in `admin-panel/ums/api/`.
 Send the token as `Authorization: Bearer <token>` (it comes from `POST /api/auth/login`).
 
 | Path | Methods |
@@ -97,6 +117,7 @@ Send the token as `Authorization: Bearer <token>` (it comes from `POST /api/auth
 | `/api/me` | GET |
 | `/api/schedule` | GET |
 | `/api/registration` | GET (options), POST (enrol) |
+| `/api/registration/preview` | POST (timetable with conflicts) |
 | `/api/grades` | GET, POST (teacher saves marks) |
 | `/api/transcript` | GET |
 | `/api/attendance` | GET, POST (teacher marks a session) |
@@ -104,9 +125,7 @@ Send the token as `Authorization: Bearer <token>` (it comes from `POST /api/auth
 | `/api/messages` | GET, POST |
 | `/api/tasks`, `/api/tasks/done` | GET, POST |
 
-The rules are the panel's own: 21-credit limit, three failed courses, free places,
-attestations 0–30 and exam 0–40. Registration runs in a transaction with `select_for_update()`,
-so two students cannot take the last place at the same time.
+The admin panel still contains the first version of the portal API (`admin-panel/ums/api/`).
 
 ## How to contribute
 
