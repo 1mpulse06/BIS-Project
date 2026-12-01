@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.security import create_token, current_user, require, verify_password
 from app.db.database import get_db
 from app.db.models import Attendance, Book, ClassSession, Course, Enrollment, Loan, Message, Role, Task, User
-from app.services.portal import MAX_CREDITS, PASSING_SCORE, enrollment_json, fail, instructors, letter, library_payload, messages_payload, registration_payload, registration_preview, require_course, schedule_payload, task_rows, user_json
+from app.services.portal import MAX_CREDITS, MAX_FAILED_COURSES, PASSING_SCORE, enrollment_json, fail, instructors, letter, library_payload, messages_payload, registration_payload, registration_preview, require_course, schedule_payload, task_rows, user_json
 
 router = APIRouter(prefix="/api")
 
@@ -50,7 +50,7 @@ def enroll(data: CodeIn, user: User = Depends(require(Role.STUDENT)), db: Sessio
     if course.target_major != "Any" and course.target_major != user.program: fail(409, f"Only for {course.target_major}")
     if course.target_year and course.target_year != user.year: fail(409, f"Only for year {course.target_year}")
     if sum(x.course.credits for x in current) + course.credits > MAX_CREDITS: fail(409, f"Credit limit is {MAX_CREDITS}")
-    if sum(1 for x in current if x.total is not None and x.total < PASSING_SCORE) > 3: fail(409, "Too many failed courses")
+    if sum(1 for x in current if x.total is not None and x.total < PASSING_SCORE) >= MAX_FAILED_COURSES: fail(409, "Too many failed courses")
     if registration_preview(db, user, course.code)["hasConflicts"]:
         fail(409, "This course overlaps with your current schedule")
     count = db.scalar(select(__import__('sqlalchemy').func.count()).select_from(Enrollment).where(Enrollment.course_id == course.id))
