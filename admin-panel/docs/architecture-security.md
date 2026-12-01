@@ -74,7 +74,8 @@ admin-panel/
 - Admins see tokens in the panel (owner, role, issue and expiry time, only the last 4 characters of the key)
   and can revoke them. Managers have no access to this page.
 - Issuing and revoking tokens is written to the action log. Code: `ums/tokens.py`, `ums/api/auth.py`.
-- Limit: this covers the Django API. The FastAPI portal backend uses its own tokens.
+- In shared database mode the Angular portal uses this API, so these tokens control the portal logins.
+- Limit: the FastAPI portal backend (default mode) uses its own tokens.
 
 ### Role-based access control
 

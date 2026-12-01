@@ -294,6 +294,34 @@ class TokenTests(TestCase):
         self.assertEqual(self.client.get("/admin/authtoken/tokenproxy/").status_code, 403)
 
 
+class PortalSharedDatabaseTests(TestCase):
+    """The Angular portal can work with the admin panel's database through its JSON API."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def auth(self):
+        key = self.client.post("/api/auth/login", {"username": "student1", "password": "stud123"}).json()["token"]
+        return {"HTTP_AUTHORIZATION": f"Bearer {key}"}
+
+    def test_registration_list_and_preview(self):
+        headers = self.auth()
+        courses = self.client.get("/api/registration", **headers).json()["courses"]
+        self.assertIn("lectureDays", courses[0])
+        student = User.objects.get(username="student1")
+        free = Course.objects.exclude(enrollments__student=student).filter(sessions__isnull=False).first()
+        data = self.client.post("/api/registration/preview", {"code": free.code or free.name}, **headers).json()
+        self.assertEqual(data["course"]["title"], free.name)
+        self.assertTrue(any(s["status"] != "EXISTING" for s in data["sessions"]))
+
+    def test_revoked_token_logs_portal_out(self):
+        headers = self.auth()
+        self.assertEqual(self.client.get("/api/schedule", **headers).status_code, 200)
+        Token.objects.filter(user__username="student1").delete()
+        self.assertEqual(self.client.get("/api/schedule", **headers).status_code, 401)
+
+
 class EnrollmentRulesTests(TestCase):
     def setUp(self):
         self.student = User.objects.create_user("s", password="x", role=User.Role.STUDENT)

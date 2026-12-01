@@ -107,6 +107,19 @@ Open http://localhost:8001 — test accounts: `admin` / `admin123`, `manager` / 
 Details: [admin-panel/README.md](admin-panel/README.md),
 [architecture & security](admin-panel/docs/architecture-security.md).
 
+### Shared database mode (portal + admin panel)
+
+The portal can also work with the admin panel's data through the JSON API in `admin-panel/ums/api/`.
+Then both show the same users, courses and grades, and revoking a token in the admin panel signs the user out
+of the portal. FastAPI is not needed in this mode.
+
+```bash
+cd admin-panel && python manage.py runserver 8001          # terminal 1 (after step 3)
+cd frontend && npm start -- --proxy-config proxy.shared.conf.json   # terminal 2
+```
+
+Portal logins in this mode are the admin panel's demo accounts: `student1` / `stud123`, `teacher1` / `teach123`.
+
 ## Portal API paths
 
 Send the token as `Authorization: Bearer <token>` (it comes from `POST /api/auth/login`).

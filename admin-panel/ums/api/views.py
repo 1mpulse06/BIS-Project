@@ -195,7 +195,7 @@ class RegistrationView(APIView):
         failed = sum(1 for e in user.enrollments.all() if e.is_failed)
 
         courses = []
-        for course in Course.objects.prefetch_related("instructors"):
+        for course in Course.objects.prefetch_related("instructors", "sessions"):
             enrolled = course.pk in enrolled_ids
             if enrolled:
                 reason = "Already registered"
@@ -219,6 +219,7 @@ class RegistrationView(APIView):
                 "instructor": p.instructors_of(course),
                 "targetMajor": course.target_major,
                 "targetYear": course.target_year,
+                "lectureDays": sorted({s.day_of_week for s in course.sessions.all() if s.kind == "LECTURE"}),
                 "enrolled": enrolled,
                 "eligible": reason is None,
                 "reason": reason,
@@ -226,6 +227,46 @@ class RegistrationView(APIView):
 
         courses.sort(key=lambda row: row["code"])
         return {"credits": credits, "limit": MAX_CREDITS, "courses": courses}
+
+
+class RegistrationPreviewView(APIView):
+    """The student's week plus one candidate course (nothing is saved); overlapping classes are marked."""
+
+    def post(self, request):
+        user = request.user
+        denied = require_role(user, User.Role.STUDENT)
+        if denied:
+            return denied
+
+        code = str(request.data.get("code", "")).strip()
+        course = Course.objects.filter(code=code).first() or Course.objects.filter(name=code).first()
+        if not code or course is None:
+            return error("Course not found", status.HTTP_404_NOT_FOUND)
+        if Enrollment.objects.filter(student=user, course=course).exists():
+            return error("Already registered", status.HTTP_409_CONFLICT)
+
+        ids = set(user.enrollments.values_list("course_id", flat=True)) | {course.pk}
+        sessions = list(
+            course.sessions.model.objects.filter(course_id__in=ids)
+            .select_related("course").prefetch_related("course__instructors")
+            .order_by("day_of_week", "start_time")
+        )
+        items = [{**p.session_json(s), "status": "NEW" if s.course_id == course.pk else "EXISTING"} for s in sessions]
+
+        conflicts = False
+        for i, first in enumerate(sessions):
+            for j in range(i + 1, len(sessions)):
+                second = sessions[j]
+                if (first.course_id != second.course_id and first.day_of_week == second.day_of_week
+                        and first.start_time < second.end_time and second.start_time < first.end_time):
+                    items[i]["status"] = items[j]["status"] = "CONFLICT"
+                    conflicts = True
+
+        return Response({
+            "course": {"code": p.course_code(course), "title": course.name},
+            "sessions": items,
+            "hasConflicts": conflicts,
+        })
 
 
 # ─── Grades and transcript ────────────────────────────────
