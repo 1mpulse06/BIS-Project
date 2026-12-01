@@ -15,12 +15,9 @@
   .an-active { font-size: 13px; color: var(--body-quiet-color); margin: -8px 0 16px; }
 
   .an-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .an-card { padding: 14px 16px; border-radius: 6px; color: #fff; }
-  .an-card .num { font-size: 28px; font-weight: bold; line-height: 1.2; }
-  .an-card .label { font-size: 13px; }
-  .c-blue { background: #417690; } .c-teal { background: #2b8a8a; } .c-green { background: #3a8a5a; }
-  .c-purple { background: #6f52a3; } .c-orange { background: #c47f17; } .c-red { background: #ba2121; }
-  .c-gray { background: #6c757d; } .c-dark { background: #34495e; }
+  .an-card { padding: 12px 16px; border: 1px solid var(--hairline-color); border-radius: 4px; }
+  .an-card .num { font-size: 24px; font-weight: bold; line-height: 1.2; }
+  .an-card .label { font-size: 13px; color: var(--body-quiet-color); }
 
   .an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
   .an-grid .module { margin: 0; }
@@ -30,10 +27,6 @@
   .bar-track { background: var(--darkened-bg); border-radius: 3px; height: 14px; }
   .bar-fill { background: var(--primary); height: 100%; border-radius: 3px; transition: width .3s; }
   .bar-row .val { text-align: right; font-weight: bold; }
-  .an-split { display: flex; height: 22px; border-radius: 4px; overflow: hidden; margin: 8px 0; }
-  .an-split div { transition: width .3s; }
-  .an-legend span { display: inline-block; margin-right: 12px; font-size: 13px; }
-  .an-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
   .an-table { width: 100%; }
   .an-table td, .an-table th { font-size: 13px; }
   .an-empty { color: var(--body-quiet-color); }
@@ -58,12 +51,9 @@
 <div class="an-cards" id="an-cards"></div>
 
 <div class="an-grid">
-  <div class="module"><h2>{% translate "Итоги по оценкам" %}</h2><div id="an-results"></div></div>
+  <div class="module"><h2>{% translate "Итоги по оценкам" %}</h2><table class="an-table"><tbody id="an-results"></tbody></table></div>
   <div class="module"><h2>{% translate "Распределение GPA" %}</h2><div id="an-gpa"></div></div>
   <div class="module"><h2>{% translate "Задолженности" %}</h2><div id="an-debt"></div></div>
-  <div class="module"><h2>{% translate "По специальностям" %}</h2><div id="an-majors"></div></div>
-  <div class="module"><h2>{% translate "По школам" %}</h2><div id="an-schools"></div></div>
-  <div class="module"><h2>{% translate "По курсам обучения" %}</h2><div id="an-years"></div></div>
 </div>
 
 <div class="an-grid">
@@ -120,39 +110,20 @@
   }
 
   function cards(s) {
-    const items = [
-      [T.students, s.students, "blue"], [T.avg_gpa, s.avg_gpa ?? "—", "teal"],
-      [T.enrollments, s.enrollments, "purple"], [T.avg_score, s.avg_score ?? "—", "dark"],
-      [T.passed, s.passed, "green"], [T.failed, s.failed, "red"],
-      [T.in_progress, s.in_progress, "gray"], [T.at_risk, s.at_risk, "orange"],
-      [T.debtors, s.debtors, "orange"], [T.blocked, s.blocked, "red"],
-    ];
-    $("an-cards").replaceChildren(...items.map(([label, value, color]) => {
-      const card = el("div", null, { className: "an-card c-" + color });
+    const items = [[T.students, s.students], [T.avg_gpa, s.avg_gpa ?? "—"], [T.debtors, s.debtors], [T.blocked, s.blocked]];
+    $("an-cards").replaceChildren(...items.map(([label, value]) => {
+      const card = el("div", null, { className: "an-card" });
       card.append(el("div", value, { className: "num" }), el("div", label, { className: "label" }));
       return card;
     }));
   }
 
   function results(s) {
-    const box = $("an-results");
-    box.replaceChildren();
-    const parts = [[T.passed, s.passed, "#3a8a5a"], [T.failed, s.failed, "#ba2121"], [T.going, s.in_progress, "#adb5bd"]];
-    const total = parts.reduce((sum, p) => sum + p[1], 0);
-    if (!total) { box.append(el("span", T.no_data, { className: "an-empty" })); return; }
-    const split = el("div", null, { className: "an-split" });
-    const legend = el("div", null, { className: "an-legend" });
-    for (const [label, value, color] of parts) {
-      const piece = el("div", null, { title: label + ": " + value });
-      piece.style.width = (value * 100 / total) + "%";
-      piece.style.background = color;
-      split.append(piece);
-      const item = el("span");
-      const dot = el("i"); dot.style.background = color;
-      item.append(dot, document.createTextNode(label + ": " + value + " (" + Math.round(value * 100 / total) + "%)"));
-      legend.append(item);
-    }
-    box.append(split, legend);
+    const items = [[T.enrollments, s.enrollments], [T.avg_score, s.avg_score ?? "—"], [T.passed, s.passed],
+                   [T.failed, s.failed], [T.in_progress, s.in_progress], [T.at_risk, s.at_risk]];
+    $("an-results").replaceChildren(...items.map(([label, value]) => {
+      const tr = el("tr"); tr.append(el("td", label), el("td", value)); return tr;
+    }));
   }
 
   function table(tbody, rows, cells) {
@@ -219,9 +190,6 @@
     results(d.summary);
     bars($("an-gpa"), d.gpa);
     bars($("an-debt"), d.debt);
-    bars($("an-majors"), d.majors);
-    bars($("an-schools"), d.schools);
-    bars($("an-years"), d.years.map((r) => ({ label: r.label + " " + T.year, value: r.value })));
     table($("an-courses"), d.courses, (c) => [c.name, c.students + " / " + c.capacity, c.avg_score, c.failed]);
     table($("an-top"), d.top_students, (s) => [
       el("a", s.name, { href: USER_URL.replace("/0/", "/" + s.id + "/") }), s.major || "—", s.year, s.gpa, s.credits,

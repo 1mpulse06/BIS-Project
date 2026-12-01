@@ -99,12 +99,6 @@ def debt_groups(ids):
     return groups
 
 
-def rows(queryset, field, labels=None):
-    """Группировка «значение → количество» для диаграммы."""
-    data = queryset.exclude(**{f"{field}__isnull": True}).values_list(field).annotate(n=Count("id")).order_by("-n")
-    return [{"label": (labels or {}).get(value, str(value)), "value": n} for value, n in data]
-
-
 def as_float(value):
     return round(float(value), 2) if value is not None else None
 
@@ -150,9 +144,6 @@ def analytics_data(request):
             "debtors": debt["some"] + debt["blocked"],
             "blocked": debt["blocked"],
         },
-        "schools": rows(base, "school", dict(User.School.choices)),
-        "majors": rows(base.exclude(major=""), "major"),
-        "years": sorted(rows(base, "year_of_study"), key=lambda r: r["label"]),
         "debt": [{"label": label, "value": debt[key]} for key, label in DEBT_CHOICES],
         "gpa": [{"label": label, "value": base.filter(gpa__gte=low, gpa__lt=high).count()}
                 for low, high, label in GPA_BUCKETS],

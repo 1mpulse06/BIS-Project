@@ -1,6 +1,10 @@
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
+from rest_framework.authtoken.models import Token
 
 from .models import Course, Enrollment, LogRecord, Message, Request, User
 
@@ -106,8 +110,10 @@ class AdminFeatureTests(TestCase):
     def test_dashboard_on_home_page(self):
         self.client.login(username="admin", password="admin123")
         response = self.client.get("/admin/")
-        self.assertContains(response, "Распределение GPA")
+        self.assertContains(response, "Требует внимания")
         self.assertContains(response, "Журнал действий")
+        self.assertNotContains(response, "Распределение GPA")  # графики с главной убраны
+        self.assertEqual(len(response.context["cards"]), 4)
 
     def test_manager_dashboard_hides_log(self):
         self.client.login(username="manager", password="manager123")
@@ -234,6 +240,58 @@ class AnalyticsTests(TestCase):
             self.assertEqual(self.client.get(f"/admin/ums/enrollment/?result={value}").status_code, 200)
         for value in ("none", "partial", "full"):
             self.assertEqual(self.client.get(f"/admin/ums/user/?load={value}").status_code, 200)
+
+
+class TokenTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def api_login(self):
+        response = self.client.post("/api/auth/login", {"username": "student1", "password": "stud123"})
+        return response.json()["token"]
+
+    def me(self, key):
+        return self.client.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {key}").status_code
+
+    def make_old(self, key):
+        Token.objects.filter(key=key).update(created=timezone.now() - timedelta(days=8))
+
+    def test_token_issued_logged_and_works(self):
+        key = self.api_login()
+        self.assertEqual(self.me(key), 200)
+        self.assertTrue(LogRecord.objects.filter(action="Выдан токен: student1").exists())
+
+    def test_expired_token_is_rejected_and_replaced(self):
+        key = self.api_login()
+        self.make_old(key)
+        self.assertEqual(self.me(key), 401)
+        self.assertFalse(Token.objects.filter(key=key).exists())
+        key = self.api_login()
+        self.make_old(key)
+        self.assertNotEqual(self.api_login(), key)  # при входе просроченный заменяется новым
+
+    def test_admin_sees_masked_key_and_revokes(self):
+        key = self.api_login()
+        student = User.objects.get(username="student1")
+        self.client.login(username="admin", password="admin123")
+        page = self.client.get("/admin/authtoken/tokenproxy/")
+        self.assertContains(page, key[-4:])
+        self.assertNotContains(page, key)
+        self.client.post("/admin/authtoken/tokenproxy/", {"action": "revoke_tokens", "_selected_action": [student.pk]})
+        self.assertFalse(Token.objects.filter(user=student).exists())
+        self.assertEqual(self.me(key), 401)
+
+    def test_blocking_user_removes_token(self):
+        self.api_login()
+        student = User.objects.get(username="student1")
+        self.client.login(username="admin", password="admin123")
+        self.client.post("/admin/ums/user/", {"action": "block_users", "_selected_action": [student.pk]})
+        self.assertFalse(Token.objects.filter(user=student).exists())
+
+    def test_manager_cannot_open_tokens(self):
+        self.client.login(username="manager", password="manager123")
+        self.assertEqual(self.client.get("/admin/authtoken/tokenproxy/").status_code, 403)
 
 
 class EnrollmentRulesTests(TestCase):

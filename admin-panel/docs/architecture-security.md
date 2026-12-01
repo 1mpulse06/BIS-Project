@@ -14,12 +14,13 @@ admin-panel/
 │   ├── admin.py             admin and manager panel
 │   ├── signals.py           role → access rights, login logging
 │   ├── sites.py             admin site with a dashboard on the home page
-│   ├── dashboard.py         numbers and charts for the dashboard
+│   ├── dashboard.py         numbers for the dashboard
 │   ├── analytics.py         analytics backend: JSON API with filters
+│   ├── tokens.py            token lifetime, issue and revoke
 │   └── management/commands/seed_demo.py   demo data
 └── templates/
     ├── admin/base_site.html header
-    ├── admin/index.html     dashboard: cards, charts, pending requests, log
+    ├── admin/index.html     dashboard: cards, needs attention, pending requests, log
     └── admin/analytics.html analytics frontend: filters, charts, tables (JavaScript)
 ```
 
@@ -62,6 +63,18 @@ admin-panel/
 - Login uses Django's built-in authentication.
 - Passwords are never stored in plain text: Django stores a salted **PBKDF2-SHA256** hash.
 - Password validators in `settings.py` reject short, common and numeric-only passwords.
+
+### API tokens
+
+- The JSON API of the admin panel uses token authentication (`Authorization: Bearer <token>`).
+- A token lives `TOKEN_LIFETIME_DAYS` days (7 by default). An expired token is deleted and rejected;
+  the next login issues a new one.
+- A token is also removed on logout, password reset, blocking of the account (by an admin or after
+  too many wrong passwords).
+- Admins see tokens in the panel (owner, role, issue and expiry time, only the last 4 characters of the key)
+  and can revoke them. Managers have no access to this page.
+- Issuing and revoking tokens is written to the action log. Code: `ums/tokens.py`, `ums/api/auth.py`.
+- Limit: this covers the Django API. The FastAPI portal backend uses its own tokens.
 
 ### Role-based access control
 

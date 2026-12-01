@@ -7,6 +7,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from .models import LogRecord, User
+from .tokens import revoke
 
 MANAGERS_GROUP = "Managers"
 MAX_FAILED_LOGINS = 5         # после 5 неверных паролей подряд...
@@ -45,6 +46,9 @@ def sync_role_access(sender, instance, created, **kwargs):
         instance.role = User.Role.ADMIN  # createsuperuser создаёт админа
         User.objects.filter(pk=instance.pk).update(role=instance.role)
 
+    if not instance.is_active:
+        revoke([instance], "аккаунт заблокирован")
+
     is_admin = instance.role == User.Role.ADMIN
     is_staff = is_admin or instance.role == User.Role.MANAGER
     if instance.is_staff != is_staff or instance.is_superuser != is_admin:
@@ -81,6 +85,7 @@ def log_failed_login(sender, credentials, **kwargs):
     if attempts >= MAX_FAILED_LOGINS:
         locked = User.objects.filter(username=username, is_active=True).update(is_active=False)
         if locked:
+            revoke(User.objects.filter(username=username), "подбор пароля")
             LogRecord.objects.create(
                 action=f"Аккаунт {username} заблокирован: {attempts} неверных паролей за {LOCK_WINDOW_MINUTES} мин"
             )

@@ -13,7 +13,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -32,6 +31,7 @@ from ums.models import (
     User,
 )
 
+from .. import tokens
 from . import payloads as p
 
 
@@ -73,13 +73,13 @@ class LoginView(APIView):
         if user is None:
             return error("Invalid username or password", status.HTTP_401_UNAUTHORIZED)
 
-        token, _ = Token.objects.get_or_create(user=user)
+        token = tokens.issue(user)
         return Response({"token": token.key, "user": p.user_json(user)})
 
 
 class LogoutView(APIView):
     def post(self, request):
-        Token.objects.filter(user=request.user).delete()
+        tokens.revoke([request.user], "выход", actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

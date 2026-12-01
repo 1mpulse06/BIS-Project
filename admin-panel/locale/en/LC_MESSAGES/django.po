@@ -600,3 +600,27 @@ msgstr "Top students (top 10 by GPA)"
 msgctxt "year of study"
 msgid "Курс"
 msgstr "Year"
+
+msgid "состояние токена"
+msgstr "token state"
+
+msgid "действует"
+msgstr "active"
+
+msgid "истёк"
+msgstr "expired"
+
+msgid "Токен"
+msgstr "Token"
+
+msgid "Выдан"
+msgstr "Issued"
+
+msgid "Истекает"
+msgstr "Expires"
+
+msgid "Отозвать выбранные токены"
+msgstr "Revoke selected tokens"
+
+msgid "Отозвано токенов: {}"
+msgstr "Tokens revoked: {}"

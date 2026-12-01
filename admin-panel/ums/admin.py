@@ -3,13 +3,15 @@ import secrets
 
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.db.models import Count, F, Sum, Value
+from django.db.models import Count, F, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
+from rest_framework.authtoken.models import TokenProxy
 
+from . import tokens
 from .analytics import DEBT_CHOICES, filter_by_debt, with_total
 from .models import (
     MAX_CREDITS,
@@ -232,6 +234,7 @@ class UserAdmin(LoggedAdmin, BaseUserAdmin):
     @admin.action(description=_("Заблокировать выбранных"), permissions=["change"])
     def block_users(self, request, queryset):
         queryset = queryset.exclude(pk=request.user.pk)  # себя заблокировать нельзя
+        tokens.revoke(list(queryset), "аккаунт заблокирован", actor=request.user)
         for user in queryset:
             log(request, f"Заблокирован пользователь «{user}»")
         count = queryset.update(is_active=False)
@@ -250,6 +253,7 @@ class UserAdmin(LoggedAdmin, BaseUserAdmin):
             temp = secrets.token_urlsafe(6)
             user.set_password(temp)
             user.save()
+            tokens.revoke([user], "сброс пароля", actor=request.user)
             log(request, f"Сброшен пароль пользователя «{user}»")
             self.message_user(request, _("{user}: временный пароль {password}").format(user=user.username, password=temp), messages.WARNING)
 
@@ -438,3 +442,86 @@ class TaskAdmin(LoggedAdmin):
     list_filter = ("priority", "done")
     search_fields = ("title",)
     list_editable = ("done",)
+
+
+# ─── Токены аутентификации ──────────────────────────────
+
+class TokenStateFilter(admin.SimpleListFilter):
+    title = _("состояние токена")
+    parameter_name = "state"
+
+    def lookups(self, request, model_admin):
+        return [("active", _("действует")), ("expired", _("истёк"))]
+
+    def queryset(self, request, queryset):
+        border = timezone.now() - tokens.lifetime()
+        if self.value() == "active":
+            return queryset.filter(created__gt=border)
+        if self.value() == "expired":
+            return queryset.filter(created__lte=border)
+        return queryset
+
+
+class TokensByUser(QuerySet):
+    """У TokenProxy в панели pk = id пользователя, поэтому отмеченные строки ищем по user_id."""
+
+    def filter(self, *args, **kwargs):
+        if "pk__in" in kwargs:
+            kwargs["user_id__in"] = kwargs.pop("pk__in")
+        return super().filter(*args, **kwargs)
+
+
+admin.site.unregister(TokenProxy)  # вместо стандартной страницы DRF
+
+
+@admin.register(TokenProxy)
+class TokenAdmin(admin.ModelAdmin):
+    """Кто вошёл по токену, когда он истекает, и кнопка «Отозвать». Полный ключ не показывается."""
+
+    list_display = ("user", "role", "masked_key", "issued", "expires", "state")
+    list_display_links = None
+    list_filter = (TokenStateFilter, "user__role")
+    search_fields = ("user__username", "user__last_name")
+    actions = ["revoke_tokens"]
+
+    def get_queryset(self, request):
+        return TokensByUser(self.model).select_related("user").order_by("-created")
+
+    def has_add_permission(self, request):
+        return False  # токен выдаётся только при входе
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop("delete_selected", None)  # отзыв только своим действием — он пишет в журнал
+        actions.pop("export_csv", None)       # ключи токенов не выгружаются
+        return actions
+
+    @admin.display(description=_("Роль"), ordering="user__role")
+    def role(self, obj):
+        return obj.user.get_role_display()
+
+    @admin.display(description=_("Токен"))
+    def masked_key(self, obj):
+        return f"••••{obj.key[-4:]}"
+
+    @admin.display(description=_("Выдан"), ordering="created")
+    def issued(self, obj):
+        return timezone.localtime(obj.created).strftime("%d.%m.%Y %H:%M")
+
+    @admin.display(description=_("Истекает"))
+    def expires(self, obj):
+        return timezone.localtime(tokens.expires_at(obj)).strftime("%d.%m.%Y %H:%M")
+
+    @admin.display(description=_("Статус"))
+    def state(self, obj):
+        if tokens.is_expired(obj):
+            return format_html('<b style="color:#dc3545">{}</b>', _("истёк"))
+        return format_html('<b style="color:#198754">{}</b>', _("действует"))
+
+    @admin.action(description=_("Отозвать выбранные токены"), permissions=["delete"])
+    def revoke_tokens(self, request, queryset):
+        count = tokens.revoke([t.user for t in queryset], "отозван админом", actor=request.user)
+        self.message_user(request, _("Отозвано токенов: {}").format(count), messages.WARNING)

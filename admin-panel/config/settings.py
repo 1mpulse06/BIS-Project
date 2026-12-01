@@ -154,6 +154,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'ums.User'
 LOGIN_URL = 'admin:login'
 
+# Сколько дней действует токен аутентификации
+TOKEN_LIFETIME_DAYS = int(os.environ.get('TOKEN_LIFETIME_DAYS', '7'))
+
 # API для Angular-клиента: токен в заголовке Authorization: Bearer <token>
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['ums.api.auth.BearerTokenAuthentication'],
