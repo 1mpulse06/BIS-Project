@@ -203,6 +203,8 @@ export const RU: Record<string, string> = {
   'You do not teach this course': 'Вы не ведёте этот курс',
   'Student is not registered to this course': 'Студент не записан на этот курс',
   'This session is not yours': 'Это не ваше занятие',
+  'Attendance cannot be marked for a future date': 'Нельзя отметить посещаемость на будущую дату',
+  'There is no class on this day of the week': 'В этот день недели этого занятия нет',
   'Book not found': 'Книга не найдена',
   'You already have this book': 'Эта книга уже у вас',
   'No copies available': 'Свободных экземпляров нет',

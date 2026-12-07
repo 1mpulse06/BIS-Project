@@ -52,6 +52,17 @@ def parse_date(value):
     return datetime.strptime(str(value), "%Y-%m-%d").date()
 
 
+def overlaps(first, second):
+    """Two classes of different courses that share a day and some time."""
+    return (first.course_id != second.course_id and first.day_of_week == second.day_of_week
+            and first.start_time < second.end_time and second.start_time < first.end_time)
+
+
+def has_time_conflict(student, course):
+    taken = Session.objects.filter(course__enrollments__student=student)
+    return any(overlaps(new, old) for new in course.sessions.all() for old in taken)
+
+
 def int_or_none(value):
     try:
         return int(value)
@@ -181,6 +192,9 @@ class RegistrationView(APIView):
             if course.target_year and course.target_year != user.year_of_study:
                 return error(f"Only for year {course.target_year}", status.HTTP_409_CONFLICT)
 
+            if has_time_conflict(user, course):
+                return error("This course overlaps with your current schedule", status.HTTP_409_CONFLICT)
+
             enrollment = Enrollment(student=user, course=course)
             try:
                 enrollment.full_clean()  # 21 credits, failed courses, free places
@@ -203,7 +217,7 @@ class RegistrationView(APIView):
                 reason = "Already registered"
             elif credits + course.credits > MAX_CREDITS:
                 reason = f"Credit limit is {MAX_CREDITS}"
-            elif failed > MAX_FAILED_COURSES:
+            elif failed >= MAX_FAILED_COURSES:
                 reason = "Too many failed courses"
             elif course.target_major != "Any" and course.target_major != user.major:
                 reason = f"Only for {course.target_major}"
@@ -259,10 +273,10 @@ class RegistrationPreviewView(APIView):
         for i, first in enumerate(sessions):
             for j in range(i + 1, len(sessions)):
                 second = sessions[j]
-                if (first.course_id != second.course_id and first.day_of_week == second.day_of_week
-                        and first.start_time < second.end_time and second.start_time < first.end_time):
+                if overlaps(first, second):
                     items[i]["status"] = items[j]["status"] = "CONFLICT"
-                    conflicts = True
+                    # Only an overlap with the candidate course stops its registration.
+                    conflicts = conflicts or course.pk in (first.course_id, second.course_id)
 
         return Response({
             "course": {"code": p.course_code(course), "title": course.name},
@@ -529,6 +543,10 @@ class AttendanceView(APIView):
             day = parse_date(request.data.get("date", ""))
         except ValueError:
             return error("Date must look like 2026-11-11")
+        if day > timezone.localdate():
+            return error("Attendance cannot be marked for a future date")
+        if day.isoweekday() != session.day_of_week:
+            return error("There is no class on this day of the week")
 
         new_status = str(request.data.get("status", "")).strip().upper()
         if new_status not in Attendance.Status.values:

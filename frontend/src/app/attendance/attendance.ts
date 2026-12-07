@@ -14,6 +14,10 @@ import { TPipe } from '../core/t.pipe';
 
 const DAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
+/** YYYY-MM-DD in local time (toISOString would give the UTC day). */
+const isoDate = (date: Date) =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
 @Component({
   selector: 'app-attendance',
   imports: [TPipe],
@@ -31,11 +35,21 @@ export class Attendance {
   protected readonly selectedSessionId = signal<number | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
-  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly today = isoDate(new Date());
 
   protected readonly selectedSession = computed(() => {
     const sessions = this.sessions();
     return sessions.find((s) => s.id === this.selectedSessionId()) ?? sessions[0] ?? null;
+  });
+
+  /** The latest date, today or earlier, on which the selected class takes place. */
+  protected readonly lastClassDate = computed(() => {
+    const day = this.selectedSession()?.day;
+    const date = new Date();
+    if (day) {
+      date.setDate(date.getDate() - ((date.getDay() - day + 7) % 7));
+    }
+    return isoDate(date);
   });
 
   constructor() {

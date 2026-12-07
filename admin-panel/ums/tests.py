@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 
-from .models import Course, Enrollment, LogRecord, Message, Request, User
+from .models import Attendance, Course, Enrollment, LogRecord, Message, Request, Session, User
 
 
 class RoleAccessTests(TestCase):
@@ -341,6 +341,57 @@ class PortalSharedDatabaseTests(TestCase):
         self.assertEqual(self.client.get("/api/schedule", **headers).status_code, 200)
         Token.objects.filter(user__username="student1").delete()
         self.assertEqual(self.client.get("/api/schedule", **headers).status_code, 401)
+
+
+class PortalRuleTests(TestCase):
+    """The portal API must enforce the rules itself, not only through disabled buttons."""
+
+    def setUp(self):
+        self.student = User.objects.create_user("s", password="x", role=User.Role.STUDENT)
+        self.teacher = User.objects.create_user("t", password="x", role=User.Role.TEACHER)
+
+    def course(self, code, day=1, start="09:00", end="10:00"):
+        course = Course.objects.create(name=code, code=code, credits=3, capacity=10)
+        course.instructors.add(self.teacher)
+        Session.objects.create(course=course, day_of_week=day, start_time=start, end_time=end, room="1")
+        return course
+
+    def post(self, user, path, data):
+        token = Token.objects.get_or_create(user=user)[0]
+        return self.client.post("/api/" + path, data, content_type="application/json",
+                                HTTP_AUTHORIZATION=f"Bearer {token.key}")
+
+    def test_debtor_sees_no_eligible_course(self):
+        for number in range(3):
+            Enrollment.objects.create(student=self.student, course=self.course(f"F{number}", day=number + 1),
+                                      attestation1=0, attestation2=0, final_exam=0)
+        self.course("NEW", day=5)
+        token = Token.objects.create(user=self.student)
+        rows = self.client.get("/api/registration", HTTP_AUTHORIZATION=f"Bearer {token.key}").json()["courses"]
+        self.assertFalse([row for row in rows if row["eligible"]])
+
+    def test_overlapping_course_is_rejected_by_server(self):
+        Enrollment.objects.create(student=self.student, course=self.course("A"))
+        self.course("B", start="09:30", end="10:30")
+        self.course("C", start="10:00", end="11:00")
+        self.assertEqual(self.post(self.student, "registration", {"code": "B"}).status_code, 409)
+        self.assertEqual(self.post(self.student, "registration", {"code": "C"}).status_code, 200)
+
+    def test_attendance_date_must_be_a_past_class_day(self):
+        course = self.course("A")
+        Enrollment.objects.create(student=self.student, course=course)
+        today = timezone.localdate()
+        monday = today - timedelta(days=today.weekday())
+
+        def mark(date):
+            return self.post(self.teacher, "attendance", {
+                "sessionId": course.sessions.get().pk, "studentId": str(self.student.pk),
+                "date": date.isoformat(), "status": "PRESENT"}).status_code
+
+        self.assertEqual(mark(monday + timedelta(days=7)), 400)   # future Monday
+        self.assertEqual(mark(monday - timedelta(days=6)), 400)   # past Tuesday
+        self.assertEqual(mark(monday - timedelta(days=7)), 200)   # past Monday
+        self.assertEqual(Attendance.objects.count(), 1)
 
 
 class EnrollmentRulesTests(TestCase):
