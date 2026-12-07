@@ -1,9 +1,9 @@
 <main>
   <section class="page-heading">
     <div>
-      <p class="eyebrow">Course catalogue</p>
-      <h1>Build your semester</h1>
-      <p>Preview each course in your weekly timetable before you confirm registration.</p>
+      <p class="eyebrow">{{ 'Course catalogue' | t }}</p>
+      <h1>{{ 'Build your semester' | t }}</h1>
+      <p>{{ 'Preview each course in your weekly timetable before you confirm registration.' | t }}</p>
     </div>
   </section>
 
@@ -15,32 +15,32 @@
   }
 
   @if (data(); as d) {
-    <p class="metric">Credits in use <strong>{{ d.credits }} / {{ d.limit }}</strong></p>
+    <p class="metric">{{ 'Credits in use' | t }} <strong>{{ d.credits }} / {{ d.limit }}</strong></p>
 
     @if (preview(); as p) {
       <section class="preview-card" aria-live="polite">
         <div class="preview-header">
           <div>
-            <p class="eyebrow">Registration preview</p>
+            <p class="eyebrow">{{ 'Registration preview' | t }}</p>
             <h2>{{ p.course.code }} · {{ p.course.title }}</h2>
             @if (p.hasConflicts) {
-              <p class="conflict-copy">Overlapping classes are highlighted in red. Choose a course without conflicts to continue.</p>
+              <p class="conflict-copy">{{ 'Overlapping classes are highlighted in red. Choose a course without conflicts to continue.' | t }}</p>
             } @else {
-              <p class="success-copy">No overlapping sessions. This course fits into your current week.</p>
+              <p class="success-copy">{{ 'No overlapping sessions. This course fits into your current week.' | t }}</p>
             }
           </div>
-          <button class="button-quiet" type="button" (click)="dismissPreview()">Close</button>
+          <button class="button-quiet" type="button" (click)="dismissPreview()">{{ 'Close' | t }}</button>
         </div>
         <div class="schedule-scroll">
           <table class="week-grid">
-            <thead><tr><th>Time</th>@for (day of days; track day.value) { <th>{{ day.label }}</th> }</tr></thead>
+            <thead><tr><th>{{ 'Time' | t }}</th>@for (day of days; track day.value) { <th>{{ day.label | t }}</th> }</tr></thead>
             <tbody>
               @for (hour of hours(); track hour) {
                 <tr><th>{{ hourLabel(hour) }}</th>
                   @for (day of days; track day.value) {
                     <td>@for (session of previewCell(day.value, hour); track session.code + session.start) {
                       <div class="session-chip" [class.is-new]="session.status === 'NEW'" [class.is-conflict]="session.status === 'CONFLICT'">
-                        <strong>{{ session.code }}</strong><span>{{ session.kind }}</span><small>{{ session.start }}–{{ session.end }} · {{ session.room }}</small>
+                        <strong>{{ session.code }}</strong><span>{{ session.kind | t }}</span><small>{{ session.start }}–{{ session.end }} · {{ session.room }}</small>
                       </div>
                     }</td>
                   }
@@ -50,22 +50,22 @@
           </table>
         </div>
         <div class="preview-actions">
-          <button class="button-quiet" type="button" (click)="dismissPreview()">Cancel</button>
-          <button type="button" [disabled]="p.hasConflicts" (click)="confirmRegistration()">Confirm registration</button>
+          <button class="button-quiet" type="button" (click)="dismissPreview()">{{ 'Cancel' | t }}</button>
+          <button type="button" [disabled]="p.hasConflicts" (click)="confirmRegistration()">{{ 'Confirm registration' | t }}</button>
         </div>
       </section>
     }
 
-    <h2>Available courses</h2>
+    <h2>{{ 'Available courses' | t }}</h2>
     <table>
       <thead>
         <tr>
-          <th>Code</th>
-          <th>Course</th>
-          <th>Credits</th>
-          <th>Lecture days</th>
-          <th>For</th>
-          <th>Instructor</th>
+          <th>{{ 'Code' | t }}</th>
+          <th>{{ 'Course' | t }}</th>
+          <th>{{ 'Credits' | t }}</th>
+          <th>{{ 'Lecture days' | t }}</th>
+          <th>{{ 'For' | t }}</th>
+          <th>{{ 'Instructor' | t }}</th>
           <th></th>
         </tr>
       </thead>
@@ -77,17 +77,17 @@
             <td>{{ c.credits }}</td>
             <td>{{ lectureDays(c.lectureDays) }}</td>
             <td>
-              {{ c.targetMajor }}
-              @if (c.targetYear) { · year {{ c.targetYear }} }
+              {{ c.targetMajor | t }}
+              @if (c.targetYear) { · {{ c.targetYear }} {{ 'year' | t }} }
             </td>
             <td>{{ c.instructor }}</td>
             <td>
               @if (c.enrolled) {
-                Registered
+                {{ 'Registered' | t }}
               } @else if (c.eligible) {
-                <button type="button" (click)="showPreview(c.code)">Preview schedule</button>
+                <button type="button" (click)="showPreview(c.code)">{{ 'Preview schedule' | t }}</button>
               } @else {
-                {{ c.reason }}
+                {{ c.reason | t }}
               }
             </td>
           </tr>
@@ -95,6 +95,6 @@
       </tbody>
     </table>
   } @else if (!error()) {
-    <p>Loading…</p>
+    <p>{{ 'Loading…' | t }}</p>
   }
 </main>

@@ -1,17 +1,17 @@
 <main>
-  <h1>Dashboard</h1>
-  <p>Hello, {{ user()?.fullName }}.</p>
+  <h1>{{ 'Dashboard' | t }}</h1>
+  <p>{{ 'Hello' | t }}, {{ user()?.fullName }}.</p>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
 
-  <h2>To-do list</h2>
+  <h2>{{ 'To-do list' | t }}</h2>
 
   <form class="add-task" (submit)="$event.preventDefault(); add()">
     <input
       type="text"
-      placeholder="New task"
+      [placeholder]="'New task' | t"
       [value]="title()"
       (input)="title.set($any($event.target).value)"
     />
@@ -21,37 +21,37 @@
       (input)="deadline.set($any($event.target).value)"
     />
     <select [value]="priority()" (change)="priority.set($any($event.target).value)">
-      <option value="HIGH">High</option>
-      <option value="MEDIUM">Medium</option>
-      <option value="LOW">Low</option>
+      <option value="HIGH">{{ 'High' | t }}</option>
+      <option value="MEDIUM">{{ 'Medium' | t }}</option>
+      <option value="LOW">{{ 'Low' | t }}</option>
     </select>
-    <button type="submit" [disabled]="busy()">Add task</button>
+    <button type="submit" [disabled]="busy()">{{ 'Add task' | t }}</button>
   </form>
 
   @if (tasks(); as list) {
     <table>
       <thead>
         <tr>
-          <th>Task</th>
-          <th>Deadline</th>
-          <th>Priority</th>
+          <th>{{ 'Task' | t }}</th>
+          <th>{{ 'Deadline' | t }}</th>
+          <th>{{ 'Priority' | t }}</th>
           <th></th>
         </tr>
       </thead>
       <tbody>
-        @for (t of list; track t.id) {
-          <tr [class.is-done]="t.done">
-            <td>{{ t.title }}</td>
-            <td>{{ t.dueDate }}</td>
-            <td [attr.data-priority]="t.priority">{{ t.priority }}</td>
+        @for (task of list; track task.id) {
+          <tr [class.is-done]="task.done">
+            <td>{{ task.title }}</td>
+            <td>{{ task.dueDate }}</td>
+            <td [attr.data-priority]="task.priority">{{ task.priority | t }}</td>
             <td>
-              <button type="button" (click)="toggle(t)">{{ t.done ? 'Undo' : 'Done' }}</button>
+              <button type="button" (click)="toggle(task)">{{ (task.done ? 'Undo' : 'Done') | t }}</button>
             </td>
           </tr>
         }
       </tbody>
     </table>
   } @else if (!error()) {
-    <p>Loading…</p>
+    <p>{{ 'Loading…' | t }}</p>
   }
 </main>

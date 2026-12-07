@@ -3,9 +3,11 @@ import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { handleApiFailure } from '../core/page';
 import { PortalService, TranscriptData } from '../core/portal.service';
+import { TPipe } from '../core/t.pipe';
 
 @Component({
   selector: 'app-transcript',
+  imports: [TPipe],
   templateUrl: './transcript.html',
 })
 export class Transcript {

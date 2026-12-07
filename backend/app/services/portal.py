@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 from app.db.models import Attendance, Book, ClassSession, Course, Enrollment, Loan, Message, Role, Task, User
 
@@ -122,6 +122,41 @@ def registration_preview(db: Session, user: User, code: str) -> dict:
     for index in conflict_indexes:
         items[index]["status"] = "CONFLICT"
     return {"course": {"code": candidate.code, "title": candidate.title}, "sessions": items, "hasConflicts": bool(conflict_indexes)}
+
+
+def search_payload(db: Session, query: str) -> dict:
+    """Search courses, books and people. Every word of the query must match one of the columns."""
+    words = query.strip()[:100].split()
+    if len("".join(words)) < 2:
+        return {"courses": [], "books": [], "people": []}
+
+    def matches(*columns):
+        # SQLite ignores letter case only for Latin letters, so other spellings are tried as well.
+        # autoescape: "%" and "_" typed by a user are searched as ordinary characters.
+        return and_(*[
+            or_(*[column.contains(form, autoescape=True)
+                  for column in columns for form in {word, word.lower(), word.title()}])
+            for word in words
+        ])
+
+    courses = db.scalars(
+        select(Course).options(joinedload(Course.instructors))
+        .where(matches(Course.code, Course.title)).order_by(Course.code).limit(20)
+    ).unique().all()
+    books = db.scalars(select(Book).where(matches(Book.title, Book.author, Book.isbn)).order_by(Book.title).limit(20)).all()
+    people = db.scalars(
+        select(User).where(User.active.is_(True), matches(User.username, User.first_name, User.last_name))
+        .order_by(User.last_name).limit(20)
+    ).all()
+    taken = dict(db.execute(
+        select(Loan.book_id, func.count()).where(Loan.returned_at.is_(None)).group_by(Loan.book_id)
+    ).all())
+    return {
+        "courses": [{"code": c.code, "title": c.title, "credits": c.credits, "instructor": instructors(c)} for c in courses],
+        "books": [{"title": b.title, "author": b.author, "isbn": b.isbn, "copies": b.copies,
+                   "available": max(b.copies - taken.get(b.id, 0), 0)} for b in books],
+        "people": [{"username": u.username, "fullName": u.full_name, "role": u.role} for u in people],
+    }
 
 
 def library_payload(db: Session, user: User) -> dict:

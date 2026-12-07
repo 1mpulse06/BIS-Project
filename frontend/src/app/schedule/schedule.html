@@ -6,26 +6,26 @@
   @if (data(); as d) {
     <section class="page-heading">
       <div>
-        <p class="eyebrow">Weekly planner</p>
-        <h1>My schedule</h1>
+        <p class="eyebrow">{{ 'Weekly planner' | t }}</p>
+        <h1>{{ 'My schedule' | t }}</h1>
         <p>
           {{ user()?.fullName }}
-          @if (user()?.program) { — {{ user()?.program }}, year {{ user()?.year }} }
+          @if (user()?.program) { — {{ user()?.program }}, {{ user()?.year }} {{ 'year' | t }} }
           @else if (user()?.department) { — {{ user()?.department }} }
         </p>
       </div>
     </section>
 
-    <h2>Today</h2>
+    <h2>{{ 'Today' | t }}</h2>
     @if (todaySessions().length) {
       <table>
         <thead>
           <tr>
-            <th>Time</th>
-            <th>Course</th>
-            <th>Type</th>
-            <th>Room</th>
-            <th>Instructor</th>
+            <th>{{ 'Time' | t }}</th>
+            <th>{{ 'Course' | t }}</th>
+            <th>{{ 'Type' | t }}</th>
+            <th>{{ 'Room' | t }}</th>
+            <th>{{ 'Instructor' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -33,7 +33,7 @@
             <tr>
               <td>{{ s.start }}–{{ s.end }}</td>
               <td>{{ s.code }} {{ s.title }}</td>
-              <td>{{ s.kind }}</td>
+              <td>{{ s.kind | t }}</td>
               <td>{{ s.room }}</td>
               <td>{{ s.instructor }}</td>
             </tr>
@@ -41,16 +41,16 @@
         </tbody>
       </table>
     } @else {
-      <p>No classes today.</p>
+      <p>{{ 'No classes today.' | t }}</p>
     }
 
-    <h2>Week</h2>
+    <h2>{{ 'Week' | t }}</h2>
     <div class="schedule-scroll"><table class="week-grid">
       <thead>
         <tr>
-          <th>Time</th>
+          <th>{{ 'Time' | t }}</th>
           @for (day of days; track day.value) {
-            <th>{{ day.label }}</th>
+            <th>{{ day.label | t }}</th>
           }
         </tr>
       </thead>
@@ -62,7 +62,7 @@
               <td>
                 @for (s of cell(day.value, hour); track s.code + s.start) {
                   <div class="session-chip">
-                    <strong>{{ s.code }}</strong><span>{{ s.kind }}</span>
+                    <strong>{{ s.code }}</strong><span>{{ s.kind | t }}</span>
                     <small>{{ s.start }}–{{ s.end }} · {{ s.room }}</small>
                   </div>
                 }
@@ -73,16 +73,16 @@
       </tbody>
     </table></div>
 
-    <h2>My courses</h2>
+    <h2>{{ 'My courses' | t }}</h2>
     <table>
       <thead>
         <tr>
-          <th>Code</th>
-          <th>Course</th>
-          <th>Credits</th>
-          <th>Instructor</th>
-          <th>Score</th>
-          <th>Grade</th>
+          <th>{{ 'Code' | t }}</th>
+          <th>{{ 'Course' | t }}</th>
+          <th>{{ 'Credits' | t }}</th>
+          <th>{{ 'Instructor' | t }}</th>
+          <th>{{ 'Score' | t }}</th>
+          <th>{{ 'Grade' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -99,6 +99,6 @@
       </tbody>
     </table>
   } @else if (!error()) {
-    <p>Loading…</p>
+    <p>{{ 'Loading…' | t }}</p>
   }
 </main>

@@ -1,5 +1,5 @@
 <main>
-  <h1>Attendance</h1>
+  <h1>{{ 'Attendance' | t }}</h1>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -10,10 +10,10 @@
 
   @if (isTeacher()) {
     @if (sessions().length) {
-      <h2>Mark attendance</h2>
+      <h2>{{ 'Mark attendance' | t }}</h2>
       <form (submit)="$event.preventDefault(); mark(date.value, student.value, status.value)">
         <label>
-          Session
+          {{ 'Session' | t }}
           <select
             #session
             (change)="selectedSessionId.set(+$any($event.target).value)"
@@ -21,16 +21,16 @@
           >
             @for (s of sessions(); track s.id) {
               <option [value]="s.id">
-                {{ s.code }} · {{ s.title }} · {{ dayName(s.day) }} {{ s.start }}–{{ s.end }}
+                {{ s.code }} · {{ s.title }} · {{ dayName(s.day) | t }} {{ s.start }}–{{ s.end }}
               </option>
             }
           </select>
         </label>
 
-        <label>Date <input #date type="date" [value]="today" /></label>
+        <label>{{ 'Date' | t }} <input #date type="date" [value]="today" /></label>
 
         <label>
-          Student
+          {{ 'Student' | t }}
           <select #student>
             @for (s of students(); track s.id) {
               <option [value]="s.id">{{ s.fullName }}</option>
@@ -39,29 +39,29 @@
         </label>
 
         <label>
-          Status
+          {{ 'Status' | t }}
           <select #status>
-            <option value="PRESENT">PRESENT</option>
-            <option value="ABSENT">ABSENT</option>
-            <option value="LATE">LATE</option>
+            <option value="PRESENT">{{ 'PRESENT' | t }}</option>
+            <option value="ABSENT">{{ 'ABSENT' | t }}</option>
+            <option value="LATE">{{ 'LATE' | t }}</option>
           </select>
         </label>
 
-        <button type="submit">Save</button>
+        <button type="submit">{{ 'Save' | t }}</button>
       </form>
     } @else if (!error()) {
-      <p>You have no sessions to mark.</p>
+      <p>{{ 'You have no sessions to mark.' | t }}</p>
     }
   } @else {
     @if (summary(); as list) {
       <table>
         <thead>
           <tr>
-            <th>Code</th>
-            <th>Course</th>
-            <th>Present</th>
-            <th>Records</th>
-            <th>Attendance</th>
+            <th>{{ 'Code' | t }}</th>
+            <th>{{ 'Course' | t }}</th>
+            <th>{{ 'Present' | t }}</th>
+            <th>{{ 'Records' | t }}</th>
+            <th>{{ 'Attendance' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -77,19 +77,19 @@
         </tbody>
       </table>
     } @else if (!error()) {
-      <p>Loading…</p>
+      <p>{{ 'Loading…' | t }}</p>
     }
   }
 
   @if (records().length) {
-    <h2>Recent records</h2>
+    <h2>{{ 'Recent records' | t }}</h2>
     <table>
       <thead>
         <tr>
-          <th>Date</th>
-          <th>Course</th>
-          <th>Student</th>
-          <th>Status</th>
+          <th>{{ 'Date' | t }}</th>
+          <th>{{ 'Course' | t }}</th>
+          <th>{{ 'Student' | t }}</th>
+          <th>{{ 'Status' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -98,7 +98,7 @@
             <td>{{ r.date }}</td>
             <td>{{ r.code }}</td>
             <td>{{ r.student }}</td>
-            <td>{{ r.status }}</td>
+            <td>{{ r.status | t }}</td>
           </tr>
         }
       </tbody>

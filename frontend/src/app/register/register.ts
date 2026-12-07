@@ -1,8 +1,10 @@
+import { t } from '../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { handleApiFailure } from '../core/page';
 import { PortalService, RegistrationData, RegistrationPreview, RegistrationPreviewSession } from '../core/portal.service';
+import { TPipe } from '../core/t.pipe';
 
 const FIRST_HOUR = 8;
 const LAST_HOUR = 18;
@@ -11,6 +13,7 @@ const startHour = (time: string) => Math.floor(toMinutes(time) / 60);
 
 @Component({
   selector: 'app-register',
+  imports: [TPipe],
   templateUrl: './register.html',
 })
 export class Register {
@@ -57,7 +60,7 @@ export class Register {
 
   protected lectureDays(days: number[]): string {
     const labels = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-    return days.map((day) => labels[day] ?? '').filter(Boolean).join(', ') || '—';
+    return days.map((day) => t(labels[day] ?? '')).filter(Boolean).join(', ') || '—';
   }
 
   protected dismissPreview(): void {
@@ -72,7 +75,7 @@ export class Register {
     try {
       this.data.set(await this.portal.enroll(preview.course.code));
       this.preview.set(null);
-      this.notice.set(`Registered for ${preview.course.code}. Your schedule has been updated.`);
+      this.notice.set(t('Registered for {code}. Your schedule has been updated.', { code: preview.course.code }));
     } catch (e) {
       this.error.set(await handleApiFailure(e, this.auth, this.router));
     }

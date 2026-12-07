@@ -44,6 +44,11 @@ export const routes: Routes = [
     loadComponent: () => import('./library/library').then((m) => m.Library),
   },
   {
+    path: 'search',
+    canActivate: [authGuard],
+    loadComponent: () => import('./search/search').then((m) => m.Search),
+  },
+  {
     path: 'messages',
     canActivate: [authGuard],
     loadComponent: () => import('./messages/messages').then((m) => m.Messages),

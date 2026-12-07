@@ -1,11 +1,14 @@
+import { t } from '../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { handleApiFailure } from '../core/page';
 import { GradeRow, PortalService, TeacherCourse } from '../core/portal.service';
+import { TPipe } from '../core/t.pipe';
 
 @Component({
   selector: 'app-grades',
+  imports: [TPipe],
   templateUrl: './grades.html',
 })
 export class Grades {
@@ -34,7 +37,7 @@ export class Grades {
     this.notice.set(null);
     try {
       await this.portal.saveMark(code, studentId, att1, att2, finalScore);
-      this.notice.set('Marks saved.');
+      this.notice.set(t('Marks saved.'));
       await this.load();
     } catch (e) {
       this.error.set(await handleApiFailure(e, this.auth, this.router));

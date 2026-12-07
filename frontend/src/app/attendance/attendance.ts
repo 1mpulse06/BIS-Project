@@ -1,3 +1,4 @@
+import { t } from '../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
@@ -9,11 +10,13 @@ import {
   MarkableSession,
   PortalService,
 } from '../core/portal.service';
+import { TPipe } from '../core/t.pipe';
 
 const DAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
 @Component({
   selector: 'app-attendance',
+  imports: [TPipe],
   templateUrl: './attendance.html',
 })
 export class Attendance {
@@ -60,7 +63,7 @@ export class Attendance {
     this.notice.set(null);
     try {
       await this.portal.markAttendance(session.id, studentId, date, status);
-      this.notice.set(`Attendance saved for ${session.code} on ${date}.`);
+      this.notice.set(t('Attendance saved for {code} on {date}.', { code: session.code, date }));
       await this.load();
     } catch (e) {
       this.error.set(await handleApiFailure(e, this.auth, this.router));

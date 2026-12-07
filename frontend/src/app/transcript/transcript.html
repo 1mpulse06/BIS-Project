@@ -1,23 +1,23 @@
 <main>
-  <h1>Transcript</h1>
+  <h1>{{ 'Transcript' | t }}</h1>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
 
   @if (data(); as d) {
-    <p>Credits earned: {{ d.credits }} · GPA: {{ d.gpa }}</p>
+    <p>{{ 'Credits earned' | t }}: {{ d.credits }} · GPA: {{ d.gpa }}</p>
 
     @if (d.entries.length) {
       <table>
         <thead>
           <tr>
-            <th>Code</th>
-            <th>Course</th>
-            <th>Credits</th>
-            <th>Grade</th>
-            <th>Points</th>
-            <th>Status</th>
+            <th>{{ 'Code' | t }}</th>
+            <th>{{ 'Course' | t }}</th>
+            <th>{{ 'Credits' | t }}</th>
+            <th>{{ 'Grade' | t }}</th>
+            <th>{{ 'Points' | t }}</th>
+            <th>{{ 'Status' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -28,15 +28,15 @@
               <td>{{ e.credits }}</td>
               <td>{{ e.letter }}</td>
               <td>{{ e.points }}</td>
-              <td>{{ e.passed ? 'Passed' : 'Failed' }}</td>
+              <td>{{ (e.passed ? 'Passed' : 'Failed') | t }}</td>
             </tr>
           }
         </tbody>
       </table>
     } @else {
-      <p>No graded courses yet.</p>
+      <p>{{ 'No graded courses yet.' | t }}</p>
     }
   } @else if (!error()) {
-    <p>Loading…</p>
+    <p>{{ 'Loading…' | t }}</p>
   }
 </main>

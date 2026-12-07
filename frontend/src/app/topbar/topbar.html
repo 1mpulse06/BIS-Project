@@ -1,14 +1,15 @@
 <header class="topbar">
-  <a class="brand" routerLink="/dashboard">University Portal</a>
+  <a class="brand" routerLink="/dashboard">{{ 'University Portal' | t }}</a>
 
   @if (auth.user(); as u) {
     <nav aria-label="Main">
       @for (item of visibleItems(); track item.label) {
-        <a [routerLink]="item.route" routerLinkActive="active">{{ item.label }}</a>
+        <a [routerLink]="item.route" routerLinkActive="active">{{ item.label | t }}</a>
       }
     </nav>
 
-    <span class="user-menu">{{ u.fullName }} · {{ u.role }}</span>
-    <button type="button" (click)="logout()">Sign out</button>
+    <span class="user-menu">{{ u.fullName }} · {{ u.role | t }}</span>
+    <app-lang-switch />
+    <button type="button" (click)="logout()">{{ 'Sign out' | t }}</button>
   }
 </header>

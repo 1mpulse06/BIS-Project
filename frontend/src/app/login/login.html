@@ -1,16 +1,17 @@
 <main class="login">
-  <h1>University Portal</h1>
-  <p>Sign in with your university account.</p>
+  <app-lang-switch />
+  <h1>{{ 'University Portal' | t }}</h1>
+  <p>{{ 'Sign in with your university account.' | t }}</p>
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
 
-    <label for="username">Username</label>
+    <label for="username">{{ 'Username' | t }}</label>
     <input id="username" type="text" formControlName="username" autocomplete="username" autofocus />
 
-    <label for="password">Password</label>
+    <label for="password">{{ 'Password' | t }}</label>
     <input
       id="password"
       type="password"
@@ -19,7 +20,7 @@
     />
 
     <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Signing in…' : 'Sign in' }}
+      {{ (loading() ? 'Signing in…' : 'Sign in') | t }}
     </button>
   </form>
 </main>

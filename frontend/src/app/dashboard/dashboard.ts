@@ -1,11 +1,14 @@
+import { t } from '../core/i18n';
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { handleApiFailure } from '../core/page';
 import { PortalService, PortalTask, Priority } from '../core/portal.service';
+import { TPipe } from '../core/t.pipe';
 
 @Component({
   selector: 'app-dashboard',
+  imports: [TPipe],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -29,7 +32,7 @@ export class Dashboard {
   protected async add(): Promise<void> {
     const title = this.title().trim();
     if (!title || !this.deadline()) {
-      this.error.set('A task and a deadline are required.');
+      this.error.set(t('A task and a deadline are required.'));
       return;
     }
 

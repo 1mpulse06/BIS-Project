@@ -1,5 +1,5 @@
 <main>
-  <h1>Grades</h1>
+  <h1>{{ 'Grades' | t }}</h1>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -11,7 +11,7 @@
   @if (isTeacher()) {
     @if (teacherCourses(); as courses) {
       @if (!courses.length) {
-        <p>You do not teach any course.</p>
+        <p>{{ 'You do not teach any course.' | t }}</p>
       }
       @for (c of courses; track c.code) {
         <h2>{{ c.code }} — {{ c.title }}</h2>
@@ -19,12 +19,12 @@
           <table>
             <thead>
               <tr>
-                <th>Student</th>
-                <th>Att 1</th>
-                <th>Att 2</th>
-                <th>Exam</th>
-                <th>Total</th>
-                <th>Grade</th>
+                <th>{{ 'Student' | t }}</th>
+                <th>{{ 'Att 1' | t }}</th>
+                <th>{{ 'Att 2' | t }}</th>
+                <th>{{ 'Exam' | t }}</th>
+                <th>{{ 'Total' | t }}</th>
+                <th>{{ 'Grade' | t }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -42,7 +42,7 @@
                       type="button"
                       (click)="save(c.code, s.id, a1.valueAsNumber, a2.valueAsNumber, fin.valueAsNumber)"
                     >
-                      Save
+                      {{ 'Save' | t }}
                     </button>
                   </td>
                 </tr>
@@ -50,25 +50,25 @@
             </tbody>
           </table>
         } @else {
-          <p>No students registered.</p>
+          <p>{{ 'No students registered.' | t }}</p>
         }
       }
     } @else if (!error()) {
-      <p>Loading…</p>
+      <p>{{ 'Loading…' | t }}</p>
     }
   } @else {
     @if (rows(); as list) {
       <table>
         <thead>
           <tr>
-            <th>Code</th>
-            <th>Course</th>
-            <th>Credits</th>
-            <th>Att 1</th>
-            <th>Att 2</th>
-            <th>Exam</th>
-            <th>Total</th>
-            <th>Grade</th>
+            <th>{{ 'Code' | t }}</th>
+            <th>{{ 'Course' | t }}</th>
+            <th>{{ 'Credits' | t }}</th>
+            <th>{{ 'Att 1' | t }}</th>
+            <th>{{ 'Att 2' | t }}</th>
+            <th>{{ 'Exam' | t }}</th>
+            <th>{{ 'Total' | t }}</th>
+            <th>{{ 'Grade' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -87,7 +87,7 @@
         </tbody>
       </table>
     } @else if (!error()) {
-      <p>Loading…</p>
+      <p>{{ 'Loading…' | t }}</p>
     }
   }
 </main>

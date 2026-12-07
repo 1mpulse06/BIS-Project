@@ -1,0 +1,93 @@
+<main>
+  <h1>{{ 'Search' | t }}</h1>
+  <p>{{ 'Search courses, books and people' | t }}</p>
+
+  <input
+    type="search"
+    class="search-box"
+    [placeholder]="'Type at least 2 characters' | t"
+    [value]="query()"
+    (input)="onInput($any($event.target).value)"
+    autofocus
+  />
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (empty()) {
+    <p>{{ 'Nothing found.' | t }}</p>
+  }
+
+  @if (result(); as r) {
+    @if (r.courses.length) {
+      <h2>{{ 'Courses' | t }} ({{ r.courses.length }})</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'Code' | t }}</th>
+            <th>{{ 'Course' | t }}</th>
+            <th>{{ 'Credits' | t }}</th>
+            <th>{{ 'Instructor' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of r.courses; track c.code) {
+            <tr>
+              <td>{{ c.code }}</td>
+              <td>{{ c.title }}</td>
+              <td>{{ c.credits }}</td>
+              <td>{{ c.instructor }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (r.books.length) {
+      <h2>{{ 'Books' | t }} ({{ r.books.length }})</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'Title' | t }}</th>
+            <th>{{ 'Author' | t }}</th>
+            <th>ISBN</th>
+            <th>{{ 'Available' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of r.books; track b.isbn) {
+            <tr>
+              <td>{{ b.title }}</td>
+              <td>{{ b.author }}</td>
+              <td>{{ b.isbn }}</td>
+              <td>{{ b.available }} / {{ b.copies }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (r.people.length) {
+      <h2>{{ 'People' | t }} ({{ r.people.length }})</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'Name' | t }}</th>
+            <th>{{ 'Username' | t }}</th>
+            <th>{{ 'Role' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of r.people; track p.username) {
+            <tr>
+              <td>{{ p.fullName }}</td>
+              <td>{{ p.username }}</td>
+              <td>{{ p.role | t }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</main>

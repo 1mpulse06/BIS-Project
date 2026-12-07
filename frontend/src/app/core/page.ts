@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { Router } from '@angular/router';
 import { ApiError } from './api';
 import { AuthService } from './auth.service';
@@ -16,5 +17,5 @@ export async function handleApiFailure(
     await router.navigateByUrl('/login');
     return null;
   }
-  return e instanceof Error ? e.message : 'Something went wrong.';
+  return e instanceof Error ? e.message : t('Something went wrong.');
 }

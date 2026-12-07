@@ -1,5 +1,5 @@
 <main>
-  <h1>Library</h1>
+  <h1>{{ 'Library' | t }}</h1>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -9,14 +9,14 @@
   }
 
   @if (data(); as d) {
-    <h2>Books</h2>
+    <h2>{{ 'Books' | t }}</h2>
     <table>
       <thead>
         <tr>
-          <th>Title</th>
-          <th>Author</th>
+          <th>{{ 'Title' | t }}</th>
+          <th>{{ 'Author' | t }}</th>
           <th>ISBN</th>
-          <th>Available</th>
+          <th>{{ 'Available' | t }}</th>
           <th></th>
         </tr>
       </thead>
@@ -29,9 +29,9 @@
             <td>{{ b.available }} / {{ b.copies }}</td>
             <td>
               @if (b.available > 0) {
-                <button type="button" (click)="borrow(b.id, b.title)">Borrow</button>
+                <button type="button" (click)="borrow(b.id, b.title)">{{ 'Borrow' | t }}</button>
               } @else {
-                None left
+                {{ 'None left' | t }}
               }
             </td>
           </tr>
@@ -39,15 +39,15 @@
       </tbody>
     </table>
 
-    <h2>My loans</h2>
+    <h2>{{ 'My loans' | t }}</h2>
     @if (d.loans.length) {
       <table>
         <thead>
           <tr>
-            <th>Title</th>
-            <th>Borrowed</th>
-            <th>Due</th>
-            <th>Returned</th>
+            <th>{{ 'Title' | t }}</th>
+            <th>{{ 'Borrowed' | t }}</th>
+            <th>{{ 'Due' | t }}</th>
+            <th>{{ 'Returned' | t }}</th>
             <th></th>
           </tr>
         </thead>
@@ -60,7 +60,7 @@
               <td>{{ l.returnedAt ?? '—' }}</td>
               <td>
                 @if (!l.returnedAt) {
-                  <button type="button" (click)="giveBack(l.id)">Return</button>
+                  <button type="button" (click)="giveBack(l.id)">{{ 'Return' | t }}</button>
                 }
               </td>
             </tr>
@@ -68,9 +68,9 @@
         </tbody>
       </table>
     } @else {
-      <p>No loans yet.</p>
+      <p>{{ 'No loans yet.' | t }}</p>
     }
   } @else if (!error()) {
-    <p>Loading…</p>
+    <p>{{ 'Loading…' | t }}</p>
   }
 </main>

@@ -1,6 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService, UserRole } from '../core/auth.service';
+import { TPipe } from '../core/t.pipe';
+import { LangSwitch } from '../lang-switch/lang-switch';
 
 interface NavItem {
   label: string;
@@ -10,7 +12,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, TPipe, LangSwitch],
   templateUrl: './topbar.html',
 })
 export class Topbar {
@@ -25,6 +27,7 @@ export class Topbar {
     { label: 'Transcript', route: '/transcript', roles: ['STUDENT'] },
     { label: 'Attendance', route: '/attendance', roles: ['STUDENT', 'TEACHER'] },
     { label: 'Library', route: '/library' },
+    { label: 'Search', route: '/search' },
     { label: 'Messages', route: '/messages' },
   ];
 

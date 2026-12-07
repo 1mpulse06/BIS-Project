@@ -315,6 +315,16 @@ class PortalSharedDatabaseTests(TestCase):
         self.assertEqual(data["course"]["title"], free.name)
         self.assertTrue(any(s["status"] != "EXISTING" for s in data["sessions"]))
 
+    def test_search_courses_books_and_people(self):
+        headers = self.auth()
+        data = self.client.get("/api/search?q=OOP", **headers).json()
+        self.assertTrue(any(c["title"] == "OOP" for c in data["courses"]))
+        self.assertTrue(self.client.get("/api/search?q=clean", **headers).json()["books"])
+        self.assertTrue(self.client.get("/api/search?q=student1", **headers).json()["people"])
+        self.assertEqual(self.client.get("/api/search?q=a", **headers).json()["courses"], [])  # too short
+        self.assertEqual(self.client.get("/api/search?q=%25%25", **headers).json()["people"], [])  # "%" is not a wildcard
+        self.assertEqual(self.client.get("/api/search?q=OOP").status_code, 401)
+
     def test_revoked_token_logs_portal_out(self):
         headers = self.auth()
         self.assertEqual(self.client.get("/api/schedule", **headers).status_code, 200)

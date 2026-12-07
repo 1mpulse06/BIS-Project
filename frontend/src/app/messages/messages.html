@@ -1,5 +1,5 @@
 <main>
-  <h1>Messages</h1>
+  <h1>{{ 'Messages' | t }}</h1>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -8,10 +8,10 @@
     <p role="status">{{ notice() }}</p>
   }
 
-  <h2>Compose</h2>
+  <h2>{{ 'Compose' | t }}</h2>
   <form (submit)="$event.preventDefault(); send(recipient.value, draft())">
     <label>
-      To
+      {{ 'To' | t }}
       <select #recipient>
         @for (c of contacts(); track c.id) {
           <option [value]="c.username">{{ c.fullName }} ({{ c.username }})</option>
@@ -20,7 +20,7 @@
     </label>
 
     <label>
-      Message
+      {{ 'Message' | t }}
       <textarea
         rows="3"
         [value]="draft()"
@@ -28,17 +28,17 @@
       ></textarea>
     </label>
 
-    <button type="submit">Send</button>
+    <button type="submit">{{ 'Send' | t }}</button>
   </form>
 
-  <h2>Inbox</h2>
+  <h2>{{ 'Inbox' | t }}</h2>
   @if (inbox().length) {
     <table>
       <thead>
         <tr>
-          <th>From</th>
-          <th>Message</th>
-          <th>Received</th>
+          <th>{{ 'From' | t }}</th>
+          <th>{{ 'Message' | t }}</th>
+          <th>{{ 'Received' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -52,17 +52,17 @@
       </tbody>
     </table>
   } @else if (loaded()) {
-    <p>No messages.</p>
+    <p>{{ 'No messages.' | t }}</p>
   }
 
-  <h2>Sent</h2>
+  <h2>{{ 'Sent' | t }}</h2>
   @if (sent().length) {
     <table>
       <thead>
         <tr>
-          <th>To</th>
-          <th>Message</th>
-          <th>Sent</th>
+          <th>{{ 'To' | t }}</th>
+          <th>{{ 'Message' | t }}</th>
+          <th>{{ 'Sent' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -76,6 +76,6 @@
       </tbody>
     </table>
   } @else if (loaded()) {
-    <p>Nothing sent yet.</p>
+    <p>{{ 'Nothing sent yet.' | t }}</p>
   }
 </main>

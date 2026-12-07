@@ -1,11 +1,14 @@
+import { t } from '../core/i18n';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { TPipe } from '../core/t.pipe';
+import { LangSwitch } from '../lang-switch/lang-switch';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TPipe, LangSwitch],
   templateUrl: './login.html',
 })
 export class Login {
@@ -35,7 +38,7 @@ export class Login {
       await this.auth.login(username, password);
       await this.router.navigateByUrl('/dashboard');
     } catch (e) {
-      this.error.set(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      this.error.set(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       this.loading.set(false);
     }

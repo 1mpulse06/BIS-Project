@@ -1,8 +1,10 @@
+import { t } from '../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiError } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { ClassSession, ScheduleData, ScheduleService, Weekday } from '../core/schedule.service';
+import { TPipe } from '../core/t.pipe';
 
 const FIRST_HOUR = 8;
 const LAST_HOUR = 18;
@@ -23,6 +25,7 @@ interface Day {
 
 @Component({
   selector: 'app-schedule',
+  imports: [TPipe],
   templateUrl: './schedule.html',
 })
 export class Schedule {
@@ -79,7 +82,7 @@ export class Schedule {
         await this.router.navigateByUrl('/login');
         return;
       }
-      this.error.set(e instanceof Error ? e.message : 'Could not load your schedule.');
+      this.error.set(e instanceof Error ? e.message : t('Could not load your schedule.'));
     }
   }
 }

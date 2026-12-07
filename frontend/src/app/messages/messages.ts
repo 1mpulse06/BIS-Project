@@ -1,11 +1,14 @@
+import { t } from '../core/i18n';
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { handleApiFailure } from '../core/page';
 import { Contact, Message, PortalService } from '../core/portal.service';
+import { TPipe } from '../core/t.pipe';
 
 @Component({
   selector: 'app-messages',
+  imports: [TPipe],
   templateUrl: './messages.html',
 })
 export class Messages {
@@ -33,7 +36,7 @@ export class Messages {
       this.inbox.set(data.inbox);
       this.sent.set(data.sent);
       this.draft.set('');
-      this.notice.set(`Message sent to ${recipient}.`);
+      this.notice.set(t('Message sent to {name}.', { name: recipient }));
     } catch (e) {
       this.error.set(await handleApiFailure(e, this.auth, this.router));
     }

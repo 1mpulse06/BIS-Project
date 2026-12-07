@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.security import create_token, current_user, require, verify_password
 from app.db.database import get_db
 from app.db.models import Attendance, Book, ClassSession, Course, Enrollment, Loan, Message, Role, Task, User
-from app.services.portal import MAX_CREDITS, MAX_FAILED_COURSES, PASSING_SCORE, enrollment_json, fail, instructors, letter, library_payload, messages_payload, registration_payload, registration_preview, require_course, schedule_payload, task_rows, user_json
+from app.services.portal import MAX_CREDITS, MAX_FAILED_COURSES, PASSING_SCORE, enrollment_json, fail, instructors, letter, library_payload, messages_payload, registration_payload, registration_preview, require_course, schedule_payload, search_payload, task_rows, user_json
 
 router = APIRouter(prefix="/api")
 
@@ -127,6 +127,9 @@ def mark_attendance(data: AttendanceIn, user: User = Depends(require(Role.TEACHE
     if record: record.status=data.status.upper()
     else: db.add(Attendance(session_id=session.id, student_id=data.studentId, date=data.date, status=data.status.upper()))
     db.commit(); return {"ok": True}
+
+@router.get("/search")
+def search(q: str = "", _: User = Depends(current_user), db: Session = Depends(get_db)): return search_payload(db, q)
 
 @router.get("/library")
 def library(user: User = Depends(current_user), db: Session = Depends(get_db)): return library_payload(db, user)

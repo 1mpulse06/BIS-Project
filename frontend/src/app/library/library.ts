@@ -1,11 +1,14 @@
+import { t } from '../core/i18n';
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { handleApiFailure } from '../core/page';
 import { LibraryData, PortalService } from '../core/portal.service';
+import { TPipe } from '../core/t.pipe';
 
 @Component({
   selector: 'app-library',
+  imports: [TPipe],
   templateUrl: './library.html',
 })
 export class Library {
@@ -26,7 +29,7 @@ export class Library {
     this.notice.set(null);
     try {
       this.data.set(await this.portal.borrow(bookId));
-      this.notice.set(`Borrowed "${title}". Due in two weeks.`);
+      this.notice.set(t('Borrowed "{title}". Due in two weeks.', { title }));
     } catch (e) {
       this.error.set(await handleApiFailure(e, this.auth, this.router));
     }
@@ -37,7 +40,7 @@ export class Library {
     this.notice.set(null);
     try {
       this.data.set(await this.portal.giveBack(loanId));
-      this.notice.set('Book returned.');
+      this.notice.set(t('Book returned.'));
     } catch (e) {
       this.error.set(await handleApiFailure(e, this.auth, this.router));
     }

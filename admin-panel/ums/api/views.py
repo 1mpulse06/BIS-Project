@@ -269,6 +269,38 @@ class RegistrationPreviewView(APIView):
         })
 
 
+class SearchView(APIView):
+    """One search over courses, library books and people (shared database mode of the portal)."""
+
+    def get(self, request):
+        words = str(request.query_params.get("q", "")).strip()[:100].split()
+        if len("".join(words)) < 2:
+            return Response({"courses": [], "books": [], "people": []})
+
+        def matches(*fields):
+            # Every word must match one of the fields. SQLite ignores case only for Latin letters,
+            # so other spellings are tried too. The ORM escapes the value (no SQL injection).
+            condition = Q()
+            for word in words:
+                any_field = Q()
+                for field in fields:
+                    for form in {word, word.lower(), word.title()}:
+                        any_field |= Q(**{f"{field}__icontains": form})
+                condition &= any_field
+            return condition
+
+        courses = Course.objects.filter(matches("code", "name")).prefetch_related("instructors").order_by("name")[:20]
+        books = LibraryBook.objects.filter(matches("title", "author", "isbn")).order_by("title")[:20]
+        people = User.objects.filter(matches("username", "first_name", "last_name"), is_active=True).order_by("last_name")[:20]
+        return Response({
+            "courses": [{"code": p.course_code(c), "title": c.name, "credits": c.credits,
+                         "instructor": p.instructors_of(c)} for c in courses],
+            "books": [{"title": b.title, "author": b.author, "isbn": b.isbn, "copies": b.copies,
+                       "available": b.available} for b in books],
+            "people": [{"username": u.username, "fullName": p.full_name(u), "role": u.role} for u in people],
+        })
+
+
 # ─── Grades and transcript ────────────────────────────────
 
 class GradesView(APIView):

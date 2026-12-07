@@ -177,11 +177,21 @@ export interface TasksData {
   tasks: PortalTask[];
 }
 
+export interface SearchData {
+  courses: { code: string; title: string; credits: number; instructor: string }[];
+  books: { title: string; author: string; isbn: string; copies: number; available: number }[];
+  people: { username: string; fullName: string; role: string }[];
+}
+
 /** Everything the portal pages load from the Java API. */
 @Injectable({ providedIn: 'root' })
 export class PortalService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+
+  search(query: string): Promise<SearchData> {
+    return this.request<SearchData>('GET', `/search?q=${encodeURIComponent(query)}`);
+  }
 
   registration(): Promise<RegistrationData> {
     return this.request<RegistrationData>('GET', '/registration');
