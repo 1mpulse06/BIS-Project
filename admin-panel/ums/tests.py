@@ -325,6 +325,17 @@ class PortalSharedDatabaseTests(TestCase):
         self.assertEqual(self.client.get("/api/search?q=%25%25", **headers).json()["people"], [])  # "%" is not a wildcard
         self.assertEqual(self.client.get("/api/search?q=OOP").status_code, 401)
 
+    def test_news_and_requests(self):
+        headers = self.auth()
+        self.assertTrue(self.client.get("/api/news", **headers).json()["news"])
+        before = len(self.client.get("/api/requests", **headers).json()["requests"])
+        response = self.client.post("/api/requests", {"content": "Please give me a certificate"}, **headers)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(response.json()["requests"]), before + 1)
+        self.assertEqual(response.json()["requests"][0]["status"], "PENDING")
+        self.assertEqual(self.client.post("/api/requests", {"content": "a"}, **headers).status_code, 400)
+        self.assertEqual(self.client.get("/api/news").status_code, 401)
+
     def test_revoked_token_logs_portal_out(self):
         headers = self.auth()
         self.assertEqual(self.client.get("/api/schedule", **headers).status_code, 200)

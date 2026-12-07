@@ -137,3 +137,23 @@ class Task(Base):
     due_date: Mapped[date] = mapped_column(Date)
     priority: Mapped[str] = mapped_column(String(10), default="MEDIUM")
     done: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class News(Base):
+    __tablename__ = "news"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    content: Mapped[str] = mapped_column(Text)
+    author: Mapped[str] = mapped_column(String(100), default="University")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ServiceRequest(Base):
+    """A request a user sends to the university (certificate, leave and so on)."""
+
+    __tablename__ = "service_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    content: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="PENDING")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

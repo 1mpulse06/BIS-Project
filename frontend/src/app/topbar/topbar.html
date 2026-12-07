@@ -8,7 +8,8 @@
       }
     </nav>
 
-    <span class="user-menu">{{ u.fullName }} · {{ u.role | t }}</span>
+    <a class="planner-link" href="planner/index.html" target="_blank" rel="noopener">{{ 'Planner' | t }} ↗</a>
+    <a class="user-menu" routerLink="/profile" routerLinkActive="active">{{ u.fullName }} · {{ u.role | t }}</a>
     <app-lang-switch />
     <button type="button" (click)="logout()">{{ 'Sign out' | t }}</button>
   }

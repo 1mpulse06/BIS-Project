@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 from app.core.security import create_token, current_user, require, verify_password
 from app.db.database import get_db
-from app.db.models import Attendance, Book, ClassSession, Course, Enrollment, Loan, Message, Role, Task, User
+from app.db.models import Attendance, Book, ClassSession, Course, Enrollment, Loan, Message, News, Role, ServiceRequest, Task, User
 from app.services.portal import MAX_CREDITS, MAX_FAILED_COURSES, PASSING_SCORE, enrollment_json, fail, instructors, letter, library_payload, messages_payload, registration_payload, registration_preview, require_course, schedule_payload, search_payload, task_rows, user_json
 
 router = APIRouter(prefix="/api")
@@ -19,6 +19,7 @@ class LoanIn(BaseModel): loanId: int
 class MessageIn(BaseModel): recipient: str = Field(min_length=1); body: str = Field(min_length=1, max_length=2000)
 class TaskIn(BaseModel): title: str = Field(min_length=1, max_length=200); dueDate: date; priority: str
 class DoneIn(BaseModel): id: int; done: bool
+class RequestIn(BaseModel): content: str = Field(min_length=5, max_length=500)
 
 @router.post("/auth/login")
 def login(data: LoginIn, db: Session = Depends(get_db)):
@@ -175,3 +176,23 @@ def task_done(data: DoneIn, _: User = Depends(current_user), db: Session = Depen
     task = db.get(Task, data.id)
     if not task: fail(404, "Task not found")
     task.done = data.done; db.commit(); return {"tasks": task_rows(db)}
+
+@router.get("/news")
+def news(_: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(News).order_by(News.created_at.desc(), News.id.desc()).limit(30)).all()
+    return {"news": [{"id": n.id, "title": n.title, "content": n.content, "author": n.author,
+                      "createdAt": n.created_at.date().isoformat()} for n in rows]}
+
+def request_rows(db: Session, user: User):
+    rows = db.scalars(select(ServiceRequest).where(ServiceRequest.sender_id == user.id).order_by(ServiceRequest.id.desc())).all()
+    return {"requests": [{"id": r.id, "content": r.content, "status": r.status,
+                          "createdAt": r.created_at.date().isoformat()} for r in rows]}
+
+@router.get("/requests")
+def my_requests(user: User = Depends(current_user), db: Session = Depends(get_db)): return request_rows(db, user)
+
+@router.post("/requests", status_code=201)
+def send_request(data: RequestIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if len(data.content.strip()) < 5: fail(400, "The request is too short")
+    db.add(ServiceRequest(sender_id=user.id, content=data.content.strip())); db.commit()
+    return request_rows(db, user)

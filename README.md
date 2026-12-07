@@ -28,7 +28,7 @@ everything in the admin panel with a dashboard and analytics.
 
 | Component | Status | What is done | Code |
 |---|---|---|---|
-| 5+ functions | Works | 1) course registration with rules and a timetable conflict preview, 2) schedule, 3) grades and transcript, 4) attendance, 5) library, 6) messages and requests, 7) role-based admin panel with dashboard and analytics | [frontend/src/app](frontend/src/app), [backend/app](backend/app), [admin-panel/ums](admin-panel/ums) |
+| 5+ functions | Works | 1) course registration with rules and a timetable conflict preview, 2) schedule, 3) grades and transcript, 4) attendance, 5) library, 6) messages, news and requests with statuses, 7) profile, 8) role-based admin panel with dashboard and analytics | [frontend/src/app](frontend/src/app), [backend/app](backend/app), [admin-panel/ums](admin-panel/ums) |
 | Multi-language | Works | Student portal: EN / RU switch in the header and on the login page. Admin panel: RU / EN switch | [frontend i18n](frontend/src/app/core/i18n.ru.ts), [admin-panel/locale](admin-panel/locale) |
 | Search | Works | Student portal: one search over courses, library books and people. Admin panel: search in users, courses, enrollments, requests, messages, log; analytics with 6 filters | [search page](frontend/src/app/search), [portal API](backend/app/services/portal.py), [admin.py](admin-panel/ums/admin.py) |
 | Admin panel | Works | Roles and access, user blocking and password reset, request review, CSV export, action log, dashboard with "needs attention", analytics | [admin-panel/](admin-panel) |
@@ -132,6 +132,8 @@ Send the token as `Authorization: Bearer <token>` (it comes from `POST /api/auth
 | `/api/registration` | GET (options), POST (enrol) |
 | `/api/registration/preview` | POST (timetable with conflicts) |
 | `/api/search?q=` | GET (courses, books, people) |
+| `/api/news` | GET |
+| `/api/requests` | GET (own requests), POST (new request) |
 | `/api/grades` | GET, POST (teacher saves marks) |
 | `/api/transcript` | GET |
 | `/api/attendance` | GET, POST (teacher marks a session) |

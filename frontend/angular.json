@@ -47,6 +47,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "UMS To-Do List.html",
+                "input": "todo-list",
+                "output": "planner-source"
               }
             ],
             "styles": [

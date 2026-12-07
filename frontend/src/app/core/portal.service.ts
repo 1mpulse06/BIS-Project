@@ -183,11 +183,31 @@ export interface SearchData {
   people: { username: string; fullName: string; role: string }[];
 }
 
+export interface NewsData {
+  news: { id: number; title: string; content: string; author: string; createdAt: string }[];
+}
+
+export interface RequestsData {
+  requests: { id: number; content: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; createdAt: string }[];
+}
+
 /** Everything the portal pages load from the Java API. */
 @Injectable({ providedIn: 'root' })
 export class PortalService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+
+  news(): Promise<NewsData> {
+    return this.request<NewsData>('GET', '/news');
+  }
+
+  requests(): Promise<RequestsData> {
+    return this.request<RequestsData>('GET', '/requests');
+  }
+
+  sendRequest(content: string): Promise<RequestsData> {
+    return this.request<RequestsData>('POST', '/requests', { content });
+  }
 
   search(query: string): Promise<SearchData> {
     return this.request<SearchData>('GET', `/search?q=${encodeURIComponent(query)}`);

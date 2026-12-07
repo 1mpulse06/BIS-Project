@@ -26,6 +26,8 @@ from ums.models import (
     LibraryBook,
     LibraryLoan,
     Message,
+    News,
+    Request,
     Session,
     Task,
     User,
@@ -299,6 +301,40 @@ class SearchView(APIView):
                        "available": b.available} for b in books],
             "people": [{"username": u.username, "fullName": p.full_name(u), "role": u.role} for u in people],
         })
+
+
+class NewsView(APIView):
+    """Published news written in the admin panel."""
+
+    def get(self, request):
+        rows = News.objects.filter(is_published=True).select_related("author").order_by("-created_at")[:30]
+        return Response({"news": [{
+            "id": n.pk, "title": n.title, "content": n.content,
+            "author": p.full_name(n.author) if n.author else "University",
+            "createdAt": timezone.localtime(n.created_at).date().isoformat(),
+        } for n in rows]})
+
+
+class RequestsView(APIView):
+    """A user's own requests; a manager approves them in the admin panel."""
+
+    def get(self, request):
+        return Response(self.payload(request.user))
+
+    def post(self, request):
+        content = str(request.data.get("content", "")).strip()
+        if not 5 <= len(content) <= 500:
+            return error("The request is too short" if len(content) < 5 else "The request is too long")
+        Request.objects.create(sender=request.user, content=content)
+        return Response(self.payload(request.user), status=status.HTTP_201_CREATED)
+
+    @staticmethod
+    def payload(user):
+        rows = Request.objects.filter(sender=user).order_by("-created_at", "-pk")
+        return {"requests": [{
+            "id": r.pk, "content": r.content, "status": r.status,
+            "createdAt": timezone.localtime(r.created_at).date().isoformat(),
+        } for r in rows]}
 
 
 # ─── Grades and transcript ────────────────────────────────

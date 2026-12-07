@@ -5,7 +5,7 @@ from random import Random
 
 from app.core.security import hash_password
 from app.db.database import Base, SessionLocal, engine
-from app.db.models import Book, ClassSession, Course, Enrollment, Role, Task, User
+from app.db.models import News, Book, ClassSession, Course, Enrollment, Role, Task, User
 
 
 # Course code, English title, credits. Derived from the supplied 2026–2027
@@ -123,6 +123,8 @@ def main() -> None:
             Book(title="Clean Code", author="Robert C. Martin", isbn="9780132350884", copies=3),
             Book(title="Database Systems", author="Ramakrishnan", isbn="9780072465631", copies=2),
             Task(title="Review lecture notes", due_date=date.today(), priority="MEDIUM"),
+            News(title="Course registration is open", content="Register for the next term and check your timetable for conflicts.", author="Dean's office"),
+            News(title="Library opening hours", content="The library works from 9:00 to 20:00 on weekdays.", author="Library"),
         ])
         db.commit()
         print(f"Seeded {len(users)} users and {len(core_courses) + len(catalogue_courses)} courses.")
